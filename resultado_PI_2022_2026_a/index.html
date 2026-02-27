@@ -1,0 +1,1680 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <title>Distribuição de Cadeiras - Piauí (Deputado Federal)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    body{font-family:Arial,sans-serif;margin:20px 40px;background:#020617;color:#e5e7eb;}
+    h1{text-align:center;color:#f9fafb;}
+    h2{margin-top:32px;color:#e5e7eb;}
+    p.info{font-size:14px;color:#cbd5f5;}
+
+    table{border-collapse:collapse;width:100%;margin-top:10px;background:#020617;color:#e5e7eb;}
+    th,td{border:1px solid #1f2937;padding:6px 10px;text-align:center;}
+    th{background:#111827;font-weight:bold;}
+    tr:nth-child(even){background:#030712;}
+
+    .flex-lists{display:flex;gap:26px;margin-top:18px;align-items:flex-start;}
+    .list-box{flex:1;background:#020617;border:1px solid #1f2937;border-radius:12px;padding:14px 14px;}
+    .list-box h3{text-align:center;margin:0 0 14px 0;color:#f9fafb;font-size:16px;letter-spacing:0.04em;text-transform:uppercase;}
+
+    .section-h{
+      margin:14px 0 10px 0;
+      color:#ffffff;
+      font-size:15px;
+      font-weight:900;
+      letter-spacing:0.06em;
+      text-transform:uppercase;
+    }
+
+    .cand-list{
+      list-style:none;padding:0;margin:0;border-radius:10px;border:1px solid #1f2937;
+      background:#020617;min-height:90px;max-height:320px;overflow-y:auto;
+    }
+    .cand-list.big{max-height:72vh;min-height:55vh;}
+    .cand-list li{
+      padding:10px 12px;border-bottom:1px solid #111827;cursor:pointer;
+      display:flex;flex-direction:column;align-items:flex-start;gap:6px;
+      color:#f9fafb;font-size:14px;line-height:1.25;
+    }
+    .cand-list li:hover{background:#111827;}
+    .cand-list li.locked{cursor:default;opacity:0.95;}
+    .cand-list li.locked:hover{background:#020617;}
+
+    .cand-mainrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+    .cand-name{font-size:12px;font-weight:800;color:#ffffff;letter-spacing:0.01em;}
+    .cand-meta{font-size:12px;color:#cbd5e1;font-weight:500;}
+    .badge-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;}
+
+    .status-eleito{border-left:4px solid #22c55e;background:rgba(34,197,94,0.06);}
+    .status-nao-eleito{border-left:4px solid #f97316;background:rgba(249,115,22,0.06);}
+    .tag-vereador{border-left:4px solid #38bdf8;background:rgba(56,189,248,0.06);}
+    .tag-governista{border-left:4px solid #a78bfa;background:rgba(167,139,250,0.07);}
+    .tag-negociacao{border-left:4px solid #facc15;background:rgba(250,204,21,0.07);}
+    .tag-negociacao-extra{border-left:4px solid #e5e7eb;background:rgba(229,231,235,0.05);}
+
+    .indio-badge{padding:3px 8px;border-radius:999px;border:1px solid #334155;font-size:11px;color:#e5e7eb;background:rgba(148,163,184,0.08);white-space:nowrap;}
+    .badge-wk{padding:3px 8px;border-radius:999px;border:1px solid #334155;font-size:11px;color:#e5e7eb;background:rgba(148,163,184,0.08);white-space:nowrap;}
+    .badge-confirm{padding:3px 8px;border-radius:999px;border:1px solid #334155;font-size:11px;color:#e5e7eb;background:rgba(59,130,246,0.15);white-space:nowrap;cursor:pointer;}
+    .badge-confirm:hover{background:rgba(59,130,246,0.25);}
+
+    .chart-container{margin-top:26px;text-align:center;background:#020617;border-radius:12px;padding:16px 18px;border:1px solid #1f2937;}
+
+    .placar-panel{position:fixed;top:14px;right:14px;width:320px;max-height:45vh;overflow:auto;z-index:9998;background:rgba(2,6,23,0.92);border:1px solid #1f2937;border-radius:12px;box-shadow:0 18px 55px rgba(0,0,0,0.55);padding:8px 10px;backdrop-filter:blur(6px);}
+    .placar-title{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 0 8px 0;}
+    .placar-title h3{margin:0;font-size:14px;color:#f9fafb;letter-spacing:0.04em;text-transform:uppercase;}
+    .placar-title .placar-sub{margin:0;font-size:12px;color:#9ca3af;white-space:nowrap;}
+    .placar-table{width:100%;border-collapse:collapse;font-size:11px;}
+    .placar-table th,.placar-table td{border:1px solid #111827;padding:4px 6px;text-align:right;vertical-align:middle;}
+    .placar-table th{background:#111827;color:#e5e7eb;position:sticky;top:0;z-index:1;}
+    .placar-table td:first-child,.placar-table th:first-child{text-align:left;}
+    .delta-up{color:#22c55e;font-weight:800;}
+    .delta-down{color:#f97316;font-weight:800;}
+    .delta-flat{color:#9ca3af;font-weight:800;}
+    .placar-mini{font-size:11px;color:#9ca3af;}
+    .placar-focus{outline:2px solid rgba(56,189,248,0.65);outline-offset:-2px;border-radius:6px;}
+
+    .orphan-panel{position:fixed;top:110px;right:350px;width:380px;max-height:62vh;overflow:auto;z-index:9997;background:rgba(2,6,23,0.92);border:1px solid #1f2937;border-radius:12px;box-shadow:0 18px 55px rgba(0,0,0,0.55);padding:10px 12px;backdrop-filter:blur(6px);}
+    .orphan-title{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 10px 0;}
+    .orphan-title h3{margin:0;font-size:13px;letter-spacing:0.04em;text-transform:uppercase;color:#f9fafb;}
+    #orphan-clear{background:transparent;border:none;color:#9ca3af;font-size:16px;cursor:pointer;}
+    .orphan-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+    .orphan-item{border:1px solid #111827;border-radius:10px;padding:8px 10px;background:#020617;}
+    .orphan-label{font-size:11px;color:#9ca3af;text-transform:uppercase;letter-spacing:0.06em;}
+    .orphan-value{font-size:13px;font-weight:800;color:#f9fafb;margin-top:2px;}
+
+    .psb-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:10px;}
+    .btn{
+      background:#111827;border:1px solid #1f2937;color:#e5e7eb;
+      border-radius:10px;padding:8px 10px;font-weight:800;
+      cursor:pointer;font-size:12px;letter-spacing:0.03em;text-transform:uppercase;
+    }
+    .btn:hover{background:#0b1220;}
+    .btn.primary{border-color:#2563eb;background:rgba(37,99,235,0.18);}
+    .btn.primary:hover{background:rgba(37,99,235,0.28);}
+
+    .modal-overlay{display:none;position:fixed;inset:0;background:rgba(15,23,42,0.75);z-index:10000;align-items:center;justify-content:center;}
+    .modal{background:#020617;border-radius:14px;border:1px solid #334155;padding:16px 16px;max-width:520px;width:92%;color:#e5e7eb;box-shadow:0 20px 60px rgba(0,0,0,0.6);}
+    .modal h4{margin:0 0 12px 0;text-transform:uppercase;letter-spacing:0.06em;}
+    .form-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;}
+    .input{
+      flex:1;min-width:180px;
+      background:#0b1220;border:1px solid #1f2937;border-radius:10px;
+      padding:10px;color:#e5e7eb;font-size:13px;
+    }
+    .modal-actions{display:flex;gap:10px;justify-content:flex-end;}
+  </style>
+</head>
+<body>
+
+<div class="placar-panel" id="placar-panel">
+  <div class="placar-title">
+    <h3>Placar — PSB</h3>
+    <p class="placar-sub">Real × Exp.</p>
+  </div>
+  <div class="placar-mini" style="margin-bottom:8px;">
+    Real = fechados. Exp. = com simulações.
+  </div>
+  <div id="placar-container"></div>
+</div>
+
+<div class="orphan-panel" id="orphan-panel" style="display:none;">
+  <div class="orphan-title">
+    <h3 id="orphan-title">GOVERNISTA</h3>
+    <button id="orphan-clear" title="Fechar">✕</button>
+  </div>
+
+  <div class="orphan-grid">
+    <div class="orphan-item"><div class="orphan-label">Partido</div><div class="orphan-value" id="orphan-partido">—</div></div>
+    <div class="orphan-item"><div class="orphan-label">UF</div><div class="orphan-value" id="orphan-uf">—</div></div>
+    <div class="orphan-item"><div class="orphan-label">Adesão média (%)</div><div class="orphan-value" id="orphan-adesao">—</div></div>
+    <div class="orphan-item"><div class="orphan-label">Pró-gov.</div><div class="orphan-value" id="orphan-pro">—</div></div>
+    <div class="orphan-item"><div class="orphan-label">Contra</div><div class="orphan-value" id="orphan-contra">—</div></div>
+    <div class="orphan-item"><div class="orphan-label">Aus./Abst.</div><div class="orphan-value" id="orphan-aus">—</div></div>
+  </div>
+</div>
+
+<h1>Distribuição de Cadeiras - Piauí (Deputado Federal)</h1>
+
+<p class="info">
+  Total de votos válidos (nominais + legenda): <strong>1.957.483</strong><br>
+  Número de cadeiras: <strong>10</strong><br>
+  Quociente Eleitoral (QE) – regras de 2026: <strong>195748</strong><br>
+  Limiar da última cadeira (cenário base, regras 2026): <strong>149.815,20</strong>
+</p>
+
+<h2>Simulador de Migração — PSB (clique na direita → entra no PSB selecionado)</h2>
+
+<div class="flex-lists">
+  <div class="list-box">
+    <h3>PSB selecionado</h3>
+
+    <div class="psb-actions">
+      <button class="btn primary" id="btn-add">Adicionar candidato</button>
+      <button class="btn" id="btn-download">Download resultado</button>
+      <button class="btn" id="btn-clear-memory" title="Apaga a memória salva deste simulador neste PC">
+        🧹 Limpar memória deste PC
+      </button>
+    </div>
+
+    <div class="section-h">Lista única (fechados)</div>
+    <ul id="lista-psb-selecionado" class="cand-list big"></ul>
+  </div>
+
+  <div class="list-box">
+    <h3>Listas (lado direito)</h3>
+
+    <div class="section-h">Em negociação</div>
+    <ul id="lista-negociacao" class="cand-list"></ul>
+
+    <div class="section-h">Eleitos (outros partidos)</div>
+    <ul id="lista-outros-eleitos" class="cand-list"></ul>
+
+    <div class="section-h">Não eleitos (outros partidos)</div>
+    <ul id="lista-outros-nao-eleitos" class="cand-list"></ul>
+
+    <div class="section-h">Não eleitos PSB 2022</div>
+    <ul id="lista-psb-nao-eleitos-2022" class="cand-list"></ul>
+
+    <div class="section-h">Governistas</div>
+    <ul id="lista-governistas" class="cand-list"></ul>
+
+    <div class="section-h">Vereadores potenciais</div>
+    <ul id="lista-vereadores" class="cand-list"></ul>
+  </div>
+
+</div>
+
+<div class="chart-container">
+  <h2>Regras de 2026 – Votos atuais e votos necessários para tomar a última cadeira</h2>
+  <canvas id="chart-interativo" height="120"></canvas>
+</div>
+
+<div class="chart-container">
+  <h2>Impacto financeiro no Fundo Partidário – PSB · Piauí</h2>
+  <canvas id="chart-dinheiro" height="90"></canvas>
+</div>
+
+<div class="chart-container">
+  <h2>Distribuição de Cadeiras – Regras de 2026 (tabela)</h2>
+  <table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Agremiação</th>
+      <th>Votos</th>
+      <th>QP</th>
+      <th>Sobras (R2)</th>
+      <th>Sobras (R3)</th>
+      <th>Cadeiras</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>PT/PCDOB/PV</td>
+      <td>749076.0</td>
+      <td>3</td>
+      <td>2</td>
+      <td>0</td>
+      <td>5</td>
+    </tr>
+    <tr>
+      <td>PP/UNIÃO</td>
+      <td>478499.0</td>
+      <td>2</td>
+      <td>1</td>
+      <td>0</td>
+      <td>3</td>
+    </tr>
+    <tr>
+      <td>PSD</td>
+      <td>426968.0</td>
+      <td>2</td>
+      <td>0</td>
+      <td>0</td>
+      <td>2</td>
+    </tr>
+    <tr>
+      <td>REPUBLICANOS</td>
+      <td>102490.0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <td>SOLIDARIEDADE</td>
+      <td>92683.0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <td>PL</td>
+      <td>30902.0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <td>PDT</td>
+      <td>27146.0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <td>PODE</td>
+      <td>12238.0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <td>NOVO</td>
+      <td>8441.0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <td>PSOL/REDE</td>
+      <td>7266.0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <td>PSDB/CIDADANIA</td>
+      <td>7109.0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <td>PTB</td>
+      <td>4467.0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <td>PATRIOTA</td>
+      <td>3572.0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <td>PMN</td>
+      <td>3239.0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <td>PCB</td>
+      <td>1221.0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <td>UP</td>
+      <td>950.0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <td>AGIR</td>
+      <td>563.0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <td>PSTU</td>
+      <td>561.0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <td>PCO</td>
+      <td>92.0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <td>PSC</td>
+      <td>0.0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<div class="modal-overlay" id="modal-add-overlay">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+      <h4>Novo candidato (PSB)</h4>
+      <button class="btn" id="btn-close-add">✕</button>
+    </div>
+
+    <div class="form-row">
+      <input class="input" id="inp-nome" placeholder="Nome do candidato" />
+      <input class="input" id="inp-votos" placeholder="Expectativa de votos (ex: 25000)" />
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn" id="btn-cancel-add">Cancelar</button>
+      <button class="btn primary" id="btn-confirm-add">Adicionar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const UF_ALVO_JS   = "PI";
+  const NOME_ESTADO  = "Piauí";
+
+  const partidosLabels = ["PT/PCDOB/PV", "PP/UNIÃO", "PSD", "REPUBLICANOS", "SOLIDARIEDADE", "PL", "PDT", "PODE", "NOVO", "PSOL/REDE", "PSDB/CIDADANIA", "PTB", "PATRIOTA", "PMN", "PCB", "UP", "AGIR", "PSTU", "PCO", "PSC"];
+  const votosBaseRaw   = [749076, 478499, 426968, 102490, 92683, 30902, 27146, 12238, 8441, 7266, 7109, 4467, 3572, 3239, 1221, 950, 563, 561, 92, 0];
+  const candidatosRaw  = [{"SG_PARTIDO": "AGIR", "NM_CANDIDATO": "FRANCISCO DE ASSIS SILVA", "QT_VOTOS_NOMINAIS_VALIDOS": 20, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "AGIR"}, {"SG_PARTIDO": "AGIR", "NM_CANDIDATO": "GLEISON BASTOS DE MELO", "QT_VOTOS_NOMINAIS_VALIDOS": 87, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "AGIR"}, {"SG_PARTIDO": "AGIR", "NM_CANDIDATO": "JOSE REINALDO DA SILVA", "QT_VOTOS_NOMINAIS_VALIDOS": 45, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "AGIR"}, {"SG_PARTIDO": "AGIR", "NM_CANDIDATO": "RUBEM MAGALHÃES MENESES", "QT_VOTOS_NOMINAIS_VALIDOS": 9, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "AGIR"}, {"SG_PARTIDO": "AGIR", "NM_CANDIDATO": "SAMIA KELY LIRA", "QT_VOTOS_NOMINAIS_VALIDOS": 9, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "AGIR"}, {"SG_PARTIDO": "AGIR", "NM_CANDIDATO": "VERONICA BANDEIRA ROCHA BARBOSA", "QT_VOTOS_NOMINAIS_VALIDOS": 180, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "AGIR"}, {"SG_PARTIDO": "CIDADANIA", "NM_CANDIDATO": "ADELMAR FERREIRA DE SOUSA", "QT_VOTOS_NOMINAIS_VALIDOS": 634, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PSDB/CIDADANIA"}, {"SG_PARTIDO": "CIDADANIA", "NM_CANDIDATO": "ANTÔNIO FRANCISCO GOMES DE CASTRO", "QT_VOTOS_NOMINAIS_VALIDOS": 967, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PSDB/CIDADANIA"}, {"SG_PARTIDO": "CIDADANIA", "NM_CANDIDATO": "BRUNO OLIVEIRA DA SILVA", "QT_VOTOS_NOMINAIS_VALIDOS": 290, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PSDB/CIDADANIA"}, {"SG_PARTIDO": "CIDADANIA", "NM_CANDIDATO": "CLEITON IBIAPINA", "QT_VOTOS_NOMINAIS_VALIDOS": 472, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PSDB/CIDADANIA"}, {"SG_PARTIDO": "CIDADANIA", "NM_CANDIDATO": "JOSÉ WILSON MARTINS", "QT_VOTOS_NOMINAIS_VALIDOS": 1121, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PSDB/CIDADANIA"}, {"SG_PARTIDO": "CIDADANIA", "NM_CANDIDATO": "LÍVIA OLIVEIRA MACHADO", "QT_VOTOS_NOMINAIS_VALIDOS": 455, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PSDB/CIDADANIA"}, {"SG_PARTIDO": "CIDADANIA", "NM_CANDIDATO": "MARCOS DANILSON ARAÚJO DA SILVA", "QT_VOTOS_NOMINAIS_VALIDOS": 286, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PSDB/CIDADANIA"}, {"SG_PARTIDO": "CIDADANIA", "NM_CANDIDATO": "SÂMIA CRISTINA PEREIRA DA SILVA", "QT_VOTOS_NOMINAIS_VALIDOS": 1187, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PSDB/CIDADANIA"}, {"SG_PARTIDO": "CIDADANIA", "NM_CANDIDATO": "TERESINHA DA CONCEIÇÃO CARVALHO PERES", "QT_VOTOS_NOMINAIS_VALIDOS": 154, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PSDB/CIDADANIA"}, {"SG_PARTIDO": "NOVO", "NM_CANDIDATO": "ALEXANDRE DA SILVA SAMPAIO", "QT_VOTOS_NOMINAIS_VALIDOS": 592, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "NOVO"}, {"SG_PARTIDO": "NOVO", "NM_CANDIDATO": "EUDILENE RUFINO DA SILVEIRA", "QT_VOTOS_NOMINAIS_VALIDOS": 292, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "NOVO"}, {"SG_PARTIDO": "NOVO", "NM_CANDIDATO": "FABRÍCIO FORTALEZA DA SILVA", "QT_VOTOS_NOMINAIS_VALIDOS": 188, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "NOVO"}, {"SG_PARTIDO": "NOVO", "NM_CANDIDATO": "WALLACE RODRIGUES DE HOLANDA MIRANDA", "QT_VOTOS_NOMINAIS_VALIDOS": 5804, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "NOVO"}, {"SG_PARTIDO": "NOVO", "NM_CANDIDATO": "WILDERLANE DA SILVA NASCIMENTO", "QT_VOTOS_NOMINAIS_VALIDOS": 866, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "NOVO"}, {"SG_PARTIDO": "NOVO", "NM_CANDIDATO": "ÍTALO BEZERRA DE SOUSA", "QT_VOTOS_NOMINAIS_VALIDOS": 349, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "NOVO"}, {"SG_PARTIDO": "PATRIOTA", "NM_CANDIDATO": "ANTONIO MARCOS DA SILVA CARDOSO", "QT_VOTOS_NOMINAIS_VALIDOS": 274, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PATRIOTA"}, {"SG_PARTIDO": "PATRIOTA", "NM_CANDIDATO": "EDNA BARRADAS DOS SANTOS", "QT_VOTOS_NOMINAIS_VALIDOS": 149, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PATRIOTA"}, {"SG_PARTIDO": "PATRIOTA", "NM_CANDIDATO": "FRANCISCO DAS CHAGAS SOARES DA CRUZ", "QT_VOTOS_NOMINAIS_VALIDOS": 424, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PATRIOTA"}, {"SG_PARTIDO": "PATRIOTA", "NM_CANDIDATO": "FRANCISCO DE ASSIS FEITOSA PEREIRA", "QT_VOTOS_NOMINAIS_VALIDOS": 373, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PATRIOTA"}, {"SG_PARTIDO": "PATRIOTA", "NM_CANDIDATO": "JEAN CARLOS RODRIGUES DE ABREU", "QT_VOTOS_NOMINAIS_VALIDOS": 471, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PATRIOTA"}, {"SG_PARTIDO": "PATRIOTA", "NM_CANDIDATO": "JÉSSICA MONIQUE FREIRE LIMA", "QT_VOTOS_NOMINAIS_VALIDOS": 255, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PATRIOTA"}, {"SG_PARTIDO": "PATRIOTA", "NM_CANDIDATO": "MARIZETE MOREIRA DE ANDRADE", "QT_VOTOS_NOMINAIS_VALIDOS": 225, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PATRIOTA"}, {"SG_PARTIDO": "PATRIOTA", "NM_CANDIDATO": "VASCONCELO PINHEIRO SOUSA MELO", "QT_VOTOS_NOMINAIS_VALIDOS": 187, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PATRIOTA"}, {"SG_PARTIDO": "PATRIOTA", "NM_CANDIDATO": "WARLENE RIBEIRO SILVA", "QT_VOTOS_NOMINAIS_VALIDOS": 4, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PATRIOTA"}, {"SG_PARTIDO": "PCB", "NM_CANDIDATO": "FRANCISCA EDILENE PINHO GOMES BARBOSA", "QT_VOTOS_NOMINAIS_VALIDOS": 248, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PCB"}, {"SG_PARTIDO": "PCB", "NM_CANDIDATO": "FRANCISCO ANTONIO DA SILVA FILHO", "QT_VOTOS_NOMINAIS_VALIDOS": 522, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PCB"}, {"SG_PARTIDO": "PCO", "NM_CANDIDATO": "ANTONIA MARLY SOARES DE MOURA", "QT_VOTOS_NOMINAIS_VALIDOS": 54, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PCO"}, {"SG_PARTIDO": "PDT", "NM_CANDIDATO": "AMANDA COSTA SANTOS", "QT_VOTOS_NOMINAIS_VALIDOS": 2538, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PDT"}, {"SG_PARTIDO": "PDT", "NM_CANDIDATO": "ETEVAN RIBEIRO MAGALHAES", "QT_VOTOS_NOMINAIS_VALIDOS": 536, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PDT"}, {"SG_PARTIDO": "PDT", "NM_CANDIDATO": "EVANDRO TAJRA HIDD FILHO", "QT_VOTOS_NOMINAIS_VALIDOS": 8874, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PDT"}, {"SG_PARTIDO": "PDT", "NM_CANDIDATO": "JANAÍNA MOURA EVANGELISTA DE MELO", "QT_VOTOS_NOMINAIS_VALIDOS": 892, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PDT"}, {"SG_PARTIDO": "PDT", "NM_CANDIDATO": "JOSE VAGNER LEAL", "QT_VOTOS_NOMINAIS_VALIDOS": 730, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PDT"}, {"SG_PARTIDO": "PDT", "NM_CANDIDATO": "MARCOS ANDRÉ PEREIRA DE SOUSA", "QT_VOTOS_NOMINAIS_VALIDOS": 683, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PDT"}, {"SG_PARTIDO": "PDT", "NM_CANDIDATO": "MARCOS VINÍCIOS CARVALHO DIAS", "QT_VOTOS_NOMINAIS_VALIDOS": 319, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PDT"}, {"SG_PARTIDO": "PDT", "NM_CANDIDATO": "SAFIRA BRINGEL DE SOUSA", "QT_VOTOS_NOMINAIS_VALIDOS": 352, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PDT"}, {"SG_PARTIDO": "PL", "NM_CANDIDATO": "ANTONIO DE ARAUJO MARTINS NETO", "QT_VOTOS_NOMINAIS_VALIDOS": 3006, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PL"}, {"SG_PARTIDO": "PL", "NM_CANDIDATO": "DEISIANE VIEIRA DA SILVA", "QT_VOTOS_NOMINAIS_VALIDOS": 909, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PL"}, {"SG_PARTIDO": "PL", "NM_CANDIDATO": "EDWALDO VIANA LIMA", "QT_VOTOS_NOMINAIS_VALIDOS": 5529, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PL"}, {"SG_PARTIDO": "PL", "NM_CANDIDATO": "HELIDA DE FRANÇA MILANEZ", "QT_VOTOS_NOMINAIS_VALIDOS": 413, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PL"}, {"SG_PARTIDO": "PL", "NM_CANDIDATO": "JOAO PAULO DA COSTA ARAUJO ALVES", "QT_VOTOS_NOMINAIS_VALIDOS": 4744, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PL"}, {"SG_PARTIDO": "PL", "NM_CANDIDATO": "LEONARDO EULÁLIO DE ARAÚJO LIMA", "QT_VOTOS_NOMINAIS_VALIDOS": 9547, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PL"}, {"SG_PARTIDO": "PL", "NM_CANDIDATO": "MARA DENISE ALVES PEREIRA", "QT_VOTOS_NOMINAIS_VALIDOS": 903, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PL"}, {"SG_PARTIDO": "PL", "NM_CANDIDATO": "RAIMUNDO VIANA FILHO", "QT_VOTOS_NOMINAIS_VALIDOS": 1222, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PL"}, {"SG_PARTIDO": "PL", "NM_CANDIDATO": "TERESINHA DE JESUS OLIVEIRA", "QT_VOTOS_NOMINAIS_VALIDOS": 429, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PL"}, {"SG_PARTIDO": "PL", "NM_CANDIDATO": "WESLEY JACKSON DEMES DE MIRANDA", "QT_VOTOS_NOMINAIS_VALIDOS": 1024, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PL"}, {"SG_PARTIDO": "PMN", "NM_CANDIDATO": "ANA CAROLINA DA SILVA FEITOSA", "QT_VOTOS_NOMINAIS_VALIDOS": 145, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PMN"}, {"SG_PARTIDO": "PMN", "NM_CANDIDATO": "ANTONINA GABRIELLE CAETANO IZIDÓRIO", "QT_VOTOS_NOMINAIS_VALIDOS": 261, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PMN"}, {"SG_PARTIDO": "PMN", "NM_CANDIDATO": "ANTONIO ALMEIDA DE SOUSA", "QT_VOTOS_NOMINAIS_VALIDOS": 288, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PMN"}, {"SG_PARTIDO": "PMN", "NM_CANDIDATO": "ELISANGELA DA CRUZ PAZ", "QT_VOTOS_NOMINAIS_VALIDOS": 78, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PMN"}, {"SG_PARTIDO": "PMN", "NM_CANDIDATO": "FRANCISCA BATISTA DA SILVA", "QT_VOTOS_NOMINAIS_VALIDOS": 124, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PMN"}, {"SG_PARTIDO": "PMN", "NM_CANDIDATO": "FRANCISCO DE ASSIS CARDOSO FONTINELES", "QT_VOTOS_NOMINAIS_VALIDOS": 126, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PMN"}, {"SG_PARTIDO": "PMN", "NM_CANDIDATO": "GALIANA MARQUES DA COSTA", "QT_VOTOS_NOMINAIS_VALIDOS": 217, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PMN"}, {"SG_PARTIDO": "PMN", "NM_CANDIDATO": "JEOVÁ DA SILVA", "QT_VOTOS_NOMINAIS_VALIDOS": 154, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PMN"}, {"SG_PARTIDO": "PMN", "NM_CANDIDATO": "JÉSSICALINE ALVES RODRIGUES", "QT_VOTOS_NOMINAIS_VALIDOS": 108, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PMN"}, {"SG_PARTIDO": "PMN", "NM_CANDIDATO": "MARCOS AURELIANO FERREIRA DA SILVA", "QT_VOTOS_NOMINAIS_VALIDOS": 648, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PMN"}, {"SG_PARTIDO": "PMN", "NM_CANDIDATO": "TAÍS PEREIRA DE SOUSA", "QT_VOTOS_NOMINAIS_VALIDOS": 190, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PMN"}, {"SG_PARTIDO": "PODE", "NM_CANDIDATO": "ANA LINA NERES DA SILVA PINTO", "QT_VOTOS_NOMINAIS_VALIDOS": 517, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PODE"}, {"SG_PARTIDO": "PODE", "NM_CANDIDATO": "ANTONIO FRANCISCO SILVA NASCIMENTO", "QT_VOTOS_NOMINAIS_VALIDOS": 377, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PODE"}, {"SG_PARTIDO": "PODE", "NM_CANDIDATO": "CARLA CLÉIA ALVES DA SILVA", "QT_VOTOS_NOMINAIS_VALIDOS": 682, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PODE"}, {"SG_PARTIDO": "PODE", "NM_CANDIDATO": "CAROLINA DE MELLO TAVARES SILVA CUNHA", "QT_VOTOS_NOMINAIS_VALIDOS": 748, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PODE"}, {"SG_PARTIDO": "PODE", "NM_CANDIDATO": "EGÍDIO ISMAEL DE OLIVEIRA", "QT_VOTOS_NOMINAIS_VALIDOS": 177, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PODE"}, {"SG_PARTIDO": "PODE", "NM_CANDIDATO": "FÁBIO DE MELO SÉRVIO", "QT_VOTOS_NOMINAIS_VALIDOS": 1496, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PODE"}, {"SG_PARTIDO": "PODE", "NM_CANDIDATO": "KLEITON HOLANDA PEREIRA", "QT_VOTOS_NOMINAIS_VALIDOS": 1685, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PODE"}, {"SG_PARTIDO": "PODE", "NM_CANDIDATO": "MÁRCIA SANDRA RÊGO DE SOUSA", "QT_VOTOS_NOMINAIS_VALIDOS": 617, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PODE"}, {"SG_PARTIDO": "PODE", "NM_CANDIDATO": "RAISSA ROXANE LIMA FIRMEZA ROCHA", "QT_VOTOS_NOMINAIS_VALIDOS": 5711, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PODE"}, {"SG_PARTIDO": "PP", "NM_CANDIDATO": "ELMANO FERRER DE ALMEIDA", "QT_VOTOS_NOMINAIS_VALIDOS": 54457, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PP/UNIÃO"}, {"SG_PARTIDO": "PP", "NM_CANDIDATO": "FRANCISCA DAS CHAGAS CASTELO BRANCO NETA DE SOUSA", "QT_VOTOS_NOMINAIS_VALIDOS": 6560, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PP/UNIÃO"}, {"SG_PARTIDO": "PP", "NM_CANDIDATO": "FRANCISCO SAMUEL LIMA SILVEIRA", "QT_VOTOS_NOMINAIS_VALIDOS": 13453, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PP/UNIÃO"}, {"SG_PARTIDO": "PP", "NM_CANDIDATO": "JULIO FERRAZ ARCOVERDE", "QT_VOTOS_NOMINAIS_VALIDOS": 117669, "STATUS_SIMPLIFICADO": "ELEITO", "AGREMIACAO": "PP/UNIÃO"}, {"SG_PARTIDO": "PP", "NM_CANDIDATO": "KLEBER MONTEZUMA FAGUNDES DOS SANTOS", "QT_VOTOS_NOMINAIS_VALIDOS": 11931, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PP/UNIÃO"}, {"SG_PARTIDO": "PP", "NM_CANDIDATO": "MARGARETE DE CASTRO COELHO", "QT_VOTOS_NOMINAIS_VALIDOS": 76159, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PP/UNIÃO"}, {"SG_PARTIDO": "PP", "NM_CANDIDATO": "MARIA DAS GRAÇAS DA SILVA AMORIM", "QT_VOTOS_NOMINAIS_VALIDOS": 5649, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PP/UNIÃO"}, {"SG_PARTIDO": "PP", "NM_CANDIDATO": "SEBASTIÃO NOBRE GUIMARÃES JUNIOR", "QT_VOTOS_NOMINAIS_VALIDOS": 5510, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PP/UNIÃO"}, {"SG_PARTIDO": "PP", "NM_CANDIDATO": "ÁTILA DE MELO LIRA", "QT_VOTOS_NOMINAIS_VALIDOS": 92791, "STATUS_SIMPLIFICADO": "ELEITO", "AGREMIACAO": "PP/UNIÃO"}, {"SG_PARTIDO": "PSD", "NM_CANDIDATO": "FRANCISCO NIXON LOPES FROTA", "QT_VOTOS_NOMINAIS_VALIDOS": 1408, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PSD"}, {"SG_PARTIDO": "PSD", "NM_CANDIDATO": "FÁBIO ABREU COSTA", "QT_VOTOS_NOMINAIS_VALIDOS": 57027, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PSD"}, {"SG_PARTIDO": "PSD", "NM_CANDIDATO": "JEGISLANE NORBETA ALVES DE SOUSA", "QT_VOTOS_NOMINAIS_VALIDOS": 670, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PSD"}, {"SG_PARTIDO": "PSD", "NM_CANDIDATO": "JOSÉ DIAS DE CASTRO NETO", "QT_VOTOS_NOMINAIS_VALIDOS": 127753, "STATUS_SIMPLIFICADO": "ELEITO", "AGREMIACAO": "PSD"}, {"SG_PARTIDO": "PSD", "NM_CANDIDATO": "JULIO CÉSAR DE CARVALHO LIMA", "QT_VOTOS_NOMINAIS_VALIDOS": 134863, "STATUS_SIMPLIFICADO": "ELEITO", "AGREMIACAO": "PSD"}, {"SG_PARTIDO": "PSD", "NM_CANDIDATO": "MARCOS AURELIO PADUA RIBEIRO GONÇALVES DE SAMPAIO", "QT_VOTOS_NOMINAIS_VALIDOS": 79987, "STATUS_SIMPLIFICADO": "ELEITO", "AGREMIACAO": "PSD"}, {"SG_PARTIDO": "PSD", "NM_CANDIDATO": "MARCOS NUNES CHAVES", "QT_VOTOS_NOMINAIS_VALIDOS": 9005, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PSD"}, {"SG_PARTIDO": "PSD", "NM_CANDIDATO": "SEMIRAMES DE GUADALUPE MOTA SOUSA", "QT_VOTOS_NOMINAIS_VALIDOS": 1349, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PSD"}, {"SG_PARTIDO": "PSD", "NM_CANDIDATO": "TATIANA MARIA MELO GUIMARÃES", "QT_VOTOS_NOMINAIS_VALIDOS": 9155, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PSD"}, {"SG_PARTIDO": "PSD", "NM_CANDIDATO": "VALTEVI BARROS DE SOUZA", "QT_VOTOS_NOMINAIS_VALIDOS": 125, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PSD"}, {"SG_PARTIDO": "PSOL", "NM_CANDIDATO": "CLÁUDIO TEÓFILO MARQUES", "QT_VOTOS_NOMINAIS_VALIDOS": 1912, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PSOL/REDE"}, {"SG_PARTIDO": "PSOL", "NM_CANDIDATO": "FRANCISCO WILLIAMS DE ASSIS SOARES GONÇALVES", "QT_VOTOS_NOMINAIS_VALIDOS": 1146, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PSOL/REDE"}, {"SG_PARTIDO": "PSOL", "NM_CANDIDATO": "MARIANA SOARES GOMES", "QT_VOTOS_NOMINAIS_VALIDOS": 2542, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PSOL/REDE"}, {"SG_PARTIDO": "PSOL", "NM_CANDIDATO": "MARINEIDE LINS DE ALBUQUERQUE", "QT_VOTOS_NOMINAIS_VALIDOS": 315, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PSOL/REDE"}, {"SG_PARTIDO": "PSTU", "NM_CANDIDATO": "EGMAR OLIVEIRA SOUZA JÚNIOR", "QT_VOTOS_NOMINAIS_VALIDOS": 154, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PSTU"}, {"SG_PARTIDO": "PSTU", "NM_CANDIDATO": "FRANCISNAYRA MARIA DE JESUS DA SILVA", "QT_VOTOS_NOMINAIS_VALIDOS": 207, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PSTU"}, {"SG_PARTIDO": "PT", "NM_CANDIDATO": "ANTONIO FRANCISCO FELIX DE ANDRADE", "QT_VOTOS_NOMINAIS_VALIDOS": 8060, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PT/PCDOB/PV"}, {"SG_PARTIDO": "PT", "NM_CANDIDATO": "CECÍLIA MARIA LAVÔR NÉRI", "QT_VOTOS_NOMINAIS_VALIDOS": 4701, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PT/PCDOB/PV"}, {"SG_PARTIDO": "PT", "NM_CANDIDATO": "FLAVIO RODRIGUES NOGUEIRA", "QT_VOTOS_NOMINAIS_VALIDOS": 100151, "STATUS_SIMPLIFICADO": "ELEITO", "AGREMIACAO": "PT/PCDOB/PV"}, {"SG_PARTIDO": "PT", "NM_CANDIDATO": "FLORENTINO ALVES VERAS NETO", "QT_VOTOS_NOMINAIS_VALIDOS": 105739, "STATUS_SIMPLIFICADO": "ELEITO", "AGREMIACAO": "PT/PCDOB/PV"}, {"SG_PARTIDO": "PT", "NM_CANDIDATO": "FRANCISCO DE ASSIS DE OLIVEIRA COSTA", "QT_VOTOS_NOMINAIS_VALIDOS": 128080, "STATUS_SIMPLIFICADO": "ELEITO", "AGREMIACAO": "PT/PCDOB/PV"}, {"SG_PARTIDO": "PT", "NM_CANDIDATO": "MARIA JOSÉ DA COSTA", "QT_VOTOS_NOMINAIS_VALIDOS": 3657, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PT/PCDOB/PV"}, {"SG_PARTIDO": "PT", "NM_CANDIDATO": "MERLONG SOLANO NOGUEIRA", "QT_VOTOS_NOMINAIS_VALIDOS": 78889, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PT/PCDOB/PV"}, {"SG_PARTIDO": "PT", "NM_CANDIDATO": "REJANE RIBEIRO SOUSA DIAS", "QT_VOTOS_NOMINAIS_VALIDOS": 125774, "STATUS_SIMPLIFICADO": "ELEITO", "AGREMIACAO": "PT/PCDOB/PV"}, {"SG_PARTIDO": "PT", "NM_CANDIDATO": "WILSON NUNES MARTINS", "QT_VOTOS_NOMINAIS_VALIDOS": 72586, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PT/PCDOB/PV"}, {"SG_PARTIDO": "PTB", "NM_CANDIDATO": "ANDRESSA KAREN MARIA MOREIRA DA SILVA", "QT_VOTOS_NOMINAIS_VALIDOS": 76, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PTB"}, {"SG_PARTIDO": "PTB", "NM_CANDIDATO": "CARINA AMORIM LIMA VERDE SANTOS", "QT_VOTOS_NOMINAIS_VALIDOS": 288, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PTB"}, {"SG_PARTIDO": "PTB", "NM_CANDIDATO": "EDELTRUDES MENDES PESSOA", "QT_VOTOS_NOMINAIS_VALIDOS": 546, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PTB"}, {"SG_PARTIDO": "PTB", "NM_CANDIDATO": "FERNANDA BOAVISTA RAMALHO GONDIM", "QT_VOTOS_NOMINAIS_VALIDOS": 206, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PTB"}, {"SG_PARTIDO": "PTB", "NM_CANDIDATO": "HALLYSON MARTINS DA MATA E SILVA", "QT_VOTOS_NOMINAIS_VALIDOS": 767, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PTB"}, {"SG_PARTIDO": "PTB", "NM_CANDIDATO": "MANOEL LOPES CORREIA LIMA", "QT_VOTOS_NOMINAIS_VALIDOS": 567, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PTB"}, {"SG_PARTIDO": "PTB", "NM_CANDIDATO": "MARIA RITA DE CÁSSIA SAMPAIO VELOSO ALVES SILVA", "QT_VOTOS_NOMINAIS_VALIDOS": 123, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PTB"}, {"SG_PARTIDO": "PTB", "NM_CANDIDATO": "ROBERTO MARQUES DE ARAUJO", "QT_VOTOS_NOMINAIS_VALIDOS": 142, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PTB"}, {"SG_PARTIDO": "PTB", "NM_CANDIDATO": "VALDIVINO RODRIGUES DA SILVA", "QT_VOTOS_NOMINAIS_VALIDOS": 349, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PTB"}, {"SG_PARTIDO": "PTB", "NM_CANDIDATO": "ÉRTIMA MARIA FONTES DE MORAIS", "QT_VOTOS_NOMINAIS_VALIDOS": 434, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PTB"}, {"SG_PARTIDO": "PV", "NM_CANDIDATO": "ELANE CRISTINA ALVES PEREIRA", "QT_VOTOS_NOMINAIS_VALIDOS": 595, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PT/PCDOB/PV"}, {"SG_PARTIDO": "PV", "NM_CANDIDATO": "JADYEL SILVA ALENCAR", "QT_VOTOS_NOMINAIS_VALIDOS": 83175, "STATUS_SIMPLIFICADO": "ELEITO", "AGREMIACAO": "PT/PCDOB/PV"}, {"SG_PARTIDO": "REDE", "NM_CANDIDATO": "CARLOS ALBERTO PEREIRA DA SILVA", "QT_VOTOS_NOMINAIS_VALIDOS": 353, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PSOL/REDE"}, {"SG_PARTIDO": "REDE", "NM_CANDIDATO": "LUZINETE DA CONCEIÇÃO VIANA LIMA", "QT_VOTOS_NOMINAIS_VALIDOS": 26, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PSOL/REDE"}, {"SG_PARTIDO": "REDE", "NM_CANDIDATO": "PEDRO ADONIAS DE SALES JUNIOR", "QT_VOTOS_NOMINAIS_VALIDOS": 139, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PSOL/REDE"}, {"SG_PARTIDO": "REPUBLICANOS", "NM_CANDIDATO": "ANA FLÁVIA TEIXEIRA FIDELIS", "QT_VOTOS_NOMINAIS_VALIDOS": 22440, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "REPUBLICANOS"}, {"SG_PARTIDO": "REPUBLICANOS", "NM_CANDIDATO": "ANTONIO JOSE DE FREITAS LIRA", "QT_VOTOS_NOMINAIS_VALIDOS": 1083, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "REPUBLICANOS"}, {"SG_PARTIDO": "REPUBLICANOS", "NM_CANDIDATO": "JAMES GUERRA JUNIOR", "QT_VOTOS_NOMINAIS_VALIDOS": 10038, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "REPUBLICANOS"}, {"SG_PARTIDO": "REPUBLICANOS", "NM_CANDIDATO": "JOSE LUIZ DE CARVALHO", "QT_VOTOS_NOMINAIS_VALIDOS": 1225, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "REPUBLICANOS"}, {"SG_PARTIDO": "REPUBLICANOS", "NM_CANDIDATO": "KARLA RODRIGUES BERGER MARINHO", "QT_VOTOS_NOMINAIS_VALIDOS": 3909, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "REPUBLICANOS"}, {"SG_PARTIDO": "REPUBLICANOS", "NM_CANDIDATO": "LUANA MARIA MACHADO BARRADAS", "QT_VOTOS_NOMINAIS_VALIDOS": 3411, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "REPUBLICANOS"}, {"SG_PARTIDO": "REPUBLICANOS", "NM_CANDIDATO": "MARA RAQUEL SOARES DE ALMEIDA", "QT_VOTOS_NOMINAIS_VALIDOS": 3300, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "REPUBLICANOS"}, {"SG_PARTIDO": "REPUBLICANOS", "NM_CANDIDATO": "MARINA SANTOS BATISTA DIAS", "QT_VOTOS_NOMINAIS_VALIDOS": 26542, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "REPUBLICANOS"}, {"SG_PARTIDO": "REPUBLICANOS", "NM_CANDIDATO": "THIAGO GOMES DUARTE", "QT_VOTOS_NOMINAIS_VALIDOS": 19035, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "REPUBLICANOS"}, {"SG_PARTIDO": "REPUBLICANOS", "NM_CANDIDATO": "VANICLEUDI DE MEDEIROS NASCIMENTO QUEIROZ", "QT_VOTOS_NOMINAIS_VALIDOS": 2869, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "REPUBLICANOS"}, {"SG_PARTIDO": "REPUBLICANOS", "NM_CANDIDATO": "WELLINGTON  FRANCISCO RAULINO", "QT_VOTOS_NOMINAIS_VALIDOS": 5439, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "REPUBLICANOS"}, {"SG_PARTIDO": "SOLIDARIEDADE", "NM_CANDIDATO": "CELENE FERNANDES DA SILVA", "QT_VOTOS_NOMINAIS_VALIDOS": 1121, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "SOLIDARIEDADE"}, {"SG_PARTIDO": "SOLIDARIEDADE", "NM_CANDIDATO": "FERNANDA GABRIELLY COSTA GOMES", "QT_VOTOS_NOMINAIS_VALIDOS": 40926, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "SOLIDARIEDADE"}, {"SG_PARTIDO": "SOLIDARIEDADE", "NM_CANDIDATO": "FLORO MAUEL ALMEIDA PROBO", "QT_VOTOS_NOMINAIS_VALIDOS": 5380, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "SOLIDARIEDADE"}, {"SG_PARTIDO": "SOLIDARIEDADE", "NM_CANDIDATO": "GLEICIANO JUREMA SANTOS", "QT_VOTOS_NOMINAIS_VALIDOS": 816, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "SOLIDARIEDADE"}, {"SG_PARTIDO": "SOLIDARIEDADE", "NM_CANDIDATO": "GLENDA SANTOS DE ALMEIDA BORGES", "QT_VOTOS_NOMINAIS_VALIDOS": 73, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "SOLIDARIEDADE"}, {"SG_PARTIDO": "SOLIDARIEDADE", "NM_CANDIDATO": "JOSÉ DE ANDRADE MAIA FILHO", "QT_VOTOS_NOMINAIS_VALIDOS": 16911, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "SOLIDARIEDADE"}, {"SG_PARTIDO": "SOLIDARIEDADE", "NM_CANDIDATO": "ROBERTO SILVA DE OLIVEIRA", "QT_VOTOS_NOMINAIS_VALIDOS": 668, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "SOLIDARIEDADE"}, {"SG_PARTIDO": "SOLIDARIEDADE", "NM_CANDIDATO": "ROBSON BEZERRA RIBEIRO", "QT_VOTOS_NOMINAIS_VALIDOS": 335, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "SOLIDARIEDADE"}, {"SG_PARTIDO": "SOLIDARIEDADE", "NM_CANDIDATO": "SILAS FREIRE PEREIRA E SILVA", "QT_VOTOS_NOMINAIS_VALIDOS": 17198, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "SOLIDARIEDADE"}, {"SG_PARTIDO": "SOLIDARIEDADE", "NM_CANDIDATO": "VALBER WESLLEY PAZ DE VASCONCELOS", "QT_VOTOS_NOMINAIS_VALIDOS": 1846, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "SOLIDARIEDADE"}, {"SG_PARTIDO": "SOLIDARIEDADE", "NM_CANDIDATO": "VIVIANE MOURA BEZERRA", "QT_VOTOS_NOMINAIS_VALIDOS": 4901, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "SOLIDARIEDADE"}, {"SG_PARTIDO": "UNIÃO", "NM_CANDIDATO": "DANIEL PEREIRA DA SILVA MONTEIRO ROSA", "QT_VOTOS_NOMINAIS_VALIDOS": 10197, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PP/UNIÃO"}, {"SG_PARTIDO": "UNIÃO", "NM_CANDIDATO": "ELIAS PEREIRA LOPES", "QT_VOTOS_NOMINAIS_VALIDOS": 24868, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PP/UNIÃO"}, {"SG_PARTIDO": "UNIÃO", "NM_CANDIDATO": "ELISVANIA RODRIGUES DA SILVA", "QT_VOTOS_NOMINAIS_VALIDOS": 4419, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PP/UNIÃO"}, {"SG_PARTIDO": "UNIÃO", "NM_CANDIDATO": "FRANCISCA CAMILA MARQUES DE ALMEIDA", "QT_VOTOS_NOMINAIS_VALIDOS": 1243, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PP/UNIÃO"}, {"SG_PARTIDO": "UNIÃO", "NM_CANDIDATO": "JOAO BATISTA GONCALVES DE SOUSA", "QT_VOTOS_NOMINAIS_VALIDOS": 4758, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PP/UNIÃO"}, {"SG_PARTIDO": "UNIÃO", "NM_CANDIDATO": "JOSÉ FRANCISCO PAES LANDIM", "QT_VOTOS_NOMINAIS_VALIDOS": 8904, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PP/UNIÃO"}, {"SG_PARTIDO": "UNIÃO", "NM_CANDIDATO": "LIEGE DA CUNHA CAVALCANTE RIBEIRO GONCALVES", "QT_VOTOS_NOMINAIS_VALIDOS": 3010, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PP/UNIÃO"}, {"SG_PARTIDO": "UNIÃO", "NM_CANDIDATO": "RAIMUNDO DE SA URTIGA FILHO", "QT_VOTOS_NOMINAIS_VALIDOS": 9023, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PP/UNIÃO"}, {"SG_PARTIDO": "UNIÃO", "NM_CANDIDATO": "RONNEY WELLINGTON MARQUES LUSTOSA", "QT_VOTOS_NOMINAIS_VALIDOS": 4772, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PP/UNIÃO"}, {"SG_PARTIDO": "UNIÃO", "NM_CANDIDATO": "TERESINHA DE SOUSA MEDEIROS SANTOS", "QT_VOTOS_NOMINAIS_VALIDOS": 4542, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "PP/UNIÃO"}, {"SG_PARTIDO": "UP", "NM_CANDIDATO": "THAYS DIAS DE MORAIS", "QT_VOTOS_NOMINAIS_VALIDOS": 878, "STATUS_SIMPLIFICADO": "NÃO ELEITO", "AGREMIACAO": "UP"}];
+  const NUM_CADEIRAS   = 10;
+  const RS_POR_VOTO    = 10.66;
+  const ALVO_AGREM     = "PSB";
+
+  const GOVERNISTAS_RAW       = [];
+  const NEGOCIACAO_RAW        = [];
+  const NEGOCIACAO_EXTRAS_RAW = [];
+
+  // >>>>>> AQUI: "pool interno" para PSB 2022 (não entra no gráfico/placar)
+  const POOL_PSB = "__POOL_PSB__";
+
+  // =========================================================
+  // PERSISTÊNCIA (MEMÓRIA NO PC) — localStorage
+  // =========================================================
+  const STORAGE_KEY = `simulador_${UF_ALVO_JS}_${ALVO_AGREM}_v1`;
+
+  function safeJsonParse(txt){
+    try { return JSON.parse(txt); } catch(e){ return null; }
+  }
+
+  function resetAjustes(){
+    for (const k in ajustesAgrem) delete ajustesAgrem[k];
+  }
+
+  function saveState(){
+    const state = {
+      v: 1,
+      ts: Date.now(),
+
+      // Quem está "no PSB selecionado" (candidatos 2022 escolhidos)
+      selectedCandidates: candidatos.filter(c => c.selected).map(c => c.nome_norm),
+
+      // Extras (inclui os que você adiciona pelo modal) + flags
+      extras: (NEGOCIACAO_EXTRAS || []).map(x => ({
+        nome: x.nome,
+        votos: Number(x.votos || 0),
+        fechado: !!x.fechado,
+        ativo: !!x.ativo
+      })),
+
+      // Vereadores ativos (se você vier a usar essa lista)
+      vereadoresAtivos: (VEREADORES || []).filter(v => v.ativo).map(v => v.nome_norm),
+    };
+
+    try{
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }catch(e){
+      console.warn("Falha ao salvar no localStorage:", e);
+    }
+  }
+
+  function applyStateAndRecompute(state){
+    if(!state || typeof state !== "object") return;
+
+    // 1) Restaurar EXTRAS (inclusive os criados no modal)
+    if(Array.isArray(state.extras)){
+      NEGOCIACAO_EXTRAS.length = 0;
+      state.extras.forEach(x => {
+        const nome = (x.nome || "").toString();
+        const votos = parseNumeroBrToFloat(x.votos || 0);
+        const fechado = !!x.fechado;
+        const ativo = !!x.ativo;
+
+        const obj = {
+          tipo: "EXTRA",
+          nome,
+          nome_norm: normalizeNome(nome),
+          votos,
+          fechado,
+          ativo
+        };
+        NEGOCIACAO_EXTRAS.push(obj);
+      });
+
+      NEGOCIACAO_EXTRAS_NORM_SET.clear?.();
+    }
+
+    try{
+      NEGOCIACAO_EXTRAS_NORM_SET.clear();
+      NEGOCIACAO_EXTRAS.forEach(x => NEGOCIACAO_EXTRAS_NORM_SET.add(x.nome_norm));
+    }catch(e){}
+
+    // 2) Restaurar SELECIONADOS (candidatos 2022)
+    const selSet = new Set(Array.isArray(state.selectedCandidates) ? state.selectedCandidates : []);
+    candidatos.forEach(c => {
+      const want = selSet.has(c.nome_norm);
+      c.selected = want;
+
+      if (want){
+        c.partidoAtual = ALVO_AGREM;
+        c.agreAtual = ALVO_AGREM;
+      } else {
+        c.partidoAtual = c.partidoOriginal;
+        c.agreAtual = c.agreOriginal;
+      }
+    });
+
+    // 3) Restaurar vereadores ativos (se houver)
+    const vSet = new Set(Array.isArray(state.vereadoresAtivos) ? state.vereadoresAtivos : []);
+    (VEREADORES || []).forEach(v => { v.ativo = vSet.has(v.nome_norm); });
+
+    // 4) Recalcular ajustesAgrem a partir do estado salvo
+    resetAjustes();
+
+    // 4a) Selecionados: migram do agreOriginal -> PSB
+    candidatos.forEach(c => {
+      if (c.selected){
+        aplicaAjuste(c.agreOriginal, ALVO_AGREM, c.votos);
+      }
+    });
+
+    // 4b) Extras:
+    // - fechado ativo = já está no base (NÃO mexe)
+    // - fechado DESATIVADO = precisa subtrair do PSB
+    // - aberto ATIVO = precisa somar no PSB
+    NEGOCIACAO_EXTRAS.forEach(ex => {
+      if (ex.fechado && !ex.ativo){
+        aplicaAjuste(ALVO_AGREM, null, ex.votos);
+      } else if (!ex.fechado && ex.ativo){
+        aplicaAjuste(null, ALVO_AGREM, ex.votos);
+      }
+    });
+
+    // 4c) Vereadores ativos somam no PSB
+    (VEREADORES || []).forEach(v => {
+      if (v.ativo) aplicaAjuste(null, ALVO_AGREM, v.votos);
+    });
+  }
+
+  function loadState(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(!raw) return;
+      const state = safeJsonParse(raw);
+      if(!state) return;
+      applyStateAndRecompute(state);
+    }catch(e){
+      console.warn("Falha ao carregar localStorage:", e);
+    }
+  }
+
+  function clearState(){
+    try{ localStorage.removeItem(STORAGE_KEY); }catch(e){}
+  }
+
+  function resetToBaseState(){
+    candidatos.forEach(c => {
+      c.selected = false;
+      c.partidoAtual = c.partidoOriginal;
+      c.agreAtual = c.agreOriginal;
+    });
+
+    const inicial = (NEGOCIACAO_EXTRAS_RAW || []).map(x => ({
+      tipo: "EXTRA",
+      nome: (x.nome || "").toString(),
+      nome_norm: normalizeNome(x.nome || ""),
+      votos: parseNumeroBrToFloat(x.votos || 0),
+      fechado: !!x.fechado,
+      ativo: !!x.fechado
+    }));
+
+    NEGOCIACAO_EXTRAS.length = 0;
+    inicial.forEach(x => NEGOCIACAO_EXTRAS.push(x));
+
+    try{
+      NEGOCIACAO_EXTRAS_NORM_SET.clear();
+      NEGOCIACAO_EXTRAS.forEach(x => NEGOCIACAO_EXTRAS_NORM_SET.add(x.nome_norm));
+    }catch(e){}
+
+    (VEREADORES || []).forEach(v => { v.ativo = false; });
+
+    resetAjustes();
+
+    renderAll();
+    updateAll();
+  }
+
+  function normalizeNome(s){
+    if(!s) return "";
+    return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .toUpperCase().trim().replace(/\s+/g," ");
+  }
+
+  function parseNumeroBrToFloat(valor) {
+    if (valor === null || valor === undefined) return 0;
+    if (typeof valor === "number") return valor;
+    let s = String(valor).trim();
+    if (!s) return 0;
+    s = s.replace(/\./g, "").replace(/,/g, ".");
+    const n = parseFloat(s);
+    return isNaN(n) ? 0 : n;
+  }
+  function formatNumeroBr(valor) {
+    const num = parseNumeroBrToFloat(valor);
+    return num.toLocaleString("pt-BR");
+  }
+  function formatMoedaBr(valor) {
+    const num = parseNumeroBrToFloat(valor);
+    return num.toLocaleString("pt-BR", {style:"currency",currency:"BRL",maximumFractionDigits:0});
+  }
+
+  const NEGOCIACAO_SET = new Set((NEGOCIACAO_RAW || []).map(n => normalizeNome(n)));
+
+  // EXTRAS (novos)
+  const NEGOCIACAO_EXTRAS = (NEGOCIACAO_EXTRAS_RAW || []).map(x => {
+    const nome = (x.nome || "").toString();
+    const votos = parseNumeroBrToFloat(x.votos || 0);
+    const fechado = !!x.fechado;
+    return {
+      tipo: "EXTRA",
+      nome,
+      nome_norm: normalizeNome(nome),
+      votos,
+      fechado,
+      ativo: fechado
+    };
+  });
+
+  const NEGOCIACAO_EXTRAS_NORM_SET = new Set(NEGOCIACAO_EXTRAS.map(x => x.nome_norm));
+
+  const GOVERNISTAS = (GOVERNISTAS_RAW || []).map(o => ({ ...o, nome_norm: normalizeNome(o.nome) }));
+  function findGovernistaByNomeNorm(nome_norm){
+    return GOVERNISTAS.find(o => o.nome_norm === nome_norm) || null;
+  }
+
+  const ajustesAgrem = {};
+
+  // =========================
+  // CANDIDATOS 2022
+  // >>>>>> MUDANÇA: se é PSB 2022, ele nasce no POOL_PSB (não conta),
+  // e só entra no PSB quando você clicar e mandar pra esquerda.
+  // =========================
+  const candidatos = candidatosRaw.map(function(c) {
+    const nome_norm = normalizeNome(c.NM_CANDIDATO);
+    const partidoOriginalUp = String(c.SG_PARTIDO || "").toUpperCase().trim();
+    const isPsb2022 = (partidoOriginalUp === String(ALVO_AGREM).toUpperCase());
+
+    const agreOriginalReal = c.AGREMIACAO;
+    const agrePool = isPsb2022 ? POOL_PSB : agreOriginalReal;
+
+    return {
+      tipo: "CAND_2022",
+      nome: c.NM_CANDIDATO,
+      nome_norm,
+      votos: parseNumeroBrToFloat(c.QT_VOTOS_NOMINAIS_VALIDOS),
+      partidoOriginal: c.SG_PARTIDO,
+      partidoAtual: c.SG_PARTIDO,
+      agreOriginal: agrePool,
+      agreAtual: agrePool,
+      agreOriginalReal: agreOriginalReal,
+      status: c.STATUS_SIMPLIFICADO || "NÃO ELEITO",
+      isGovernista: !!findGovernistaByNomeNorm(nome_norm),
+      isNegociacao: NEGOCIACAO_SET.has(nome_norm),
+      isPsb2022: isPsb2022,
+      selected: false
+    };
+  });
+
+  const VEREADORES_DETAILS = {};
+  const VEREADORES = Object.values(VEREADORES_DETAILS).map(v => ({
+    ...v,
+    tipo: "VEREADOR",
+    nome_norm: normalizeNome(v.nome),
+    votos: parseNumeroBrToFloat(v.votos || 0),
+    ativo: false
+  }));
+
+  function somaFechados(){
+    return NEGOCIACAO_EXTRAS.filter(x => x.fechado).reduce((a,b)=>a+(b.votos||0),0);
+  }
+  function countFechados(){
+    return NEGOCIACAO_EXTRAS.filter(x => x.fechado).length;
+  }
+
+  // Base: PSB começa SOMENTE com fechados
+  const votosBase = votosBaseRaw.slice();
+  const idxAlvo = partidosLabels.indexOf(ALVO_AGREM);
+  const votosFechados = somaFechados();
+  if (idxAlvo >= 0) votosBase[idxAlvo] = votosFechados;
+
+  function calcularDinheiro(votos){ return parseNumeroBrToFloat(votos) * RS_POR_VOTO; }
+
+  function aplicaAjuste(antes, depois, votos) {
+    if (antes) {
+      if (!ajustesAgrem[antes]) ajustesAgrem[antes] = 0;
+      ajustesAgrem[antes] -= votos;
+    }
+    if (depois) {
+      if (!ajustesAgrem[depois]) ajustesAgrem[depois] = 0;
+      ajustesAgrem[depois] += votos;
+    }
+  }
+
+  // Seleção: clicar na direita -> entra/sai do PSB
+  function toggleSelectCandidato(c){
+    const antesAgre = c.agreAtual;
+
+    if (c.selected){
+      c.selected = false;
+      c.partidoAtual = c.partidoOriginal;
+      c.agreAtual = c.agreOriginal;
+    } else {
+      c.selected = true;
+      c.partidoAtual = ALVO_AGREM;
+      c.agreAtual = ALVO_AGREM;
+    }
+
+    if (antesAgre !== c.agreAtual) aplicaAjuste(antesAgre, c.agreAtual, c.votos);
+
+    renderAll();
+    updateAll();
+    saveState();
+  }
+
+  function toggleExtra(ex){
+    ex.ativo = !ex.ativo;
+    if (ex.ativo) aplicaAjuste(null, ALVO_AGREM, ex.votos);
+    else aplicaAjuste(ALVO_AGREM, null, ex.votos);
+
+    renderAll();
+    saveState();
+    updateAll();
+  }
+
+  function toggleVereador(v){
+    v.ativo = !v.ativo;
+    if (v.ativo) aplicaAjuste(null, ALVO_AGREM, v.votos);
+    else aplicaAjuste(ALVO_AGREM, null, v.votos);
+
+    renderAll();
+    updateAll();
+    saveState();
+  }
+
+  function openGovernistaPanel(g){
+    const panel = document.getElementById("orphan-panel");
+    if(!panel) return;
+
+    document.getElementById("orphan-title").textContent = ("GOVERNISTA — " + (g.nome || "")).toUpperCase();
+    document.getElementById("orphan-partido").textContent = (g.partido || "—").toString().toUpperCase();
+    document.getElementById("orphan-uf").textContent = (g.uf || "—").toString().toUpperCase();
+    document.getElementById("orphan-adesao").textContent = (g.adesao ?? "—").toString().replace(".", ",");
+    document.getElementById("orphan-pro").textContent = formatNumeroBr(g.pro);
+    document.getElementById("orphan-contra").textContent = formatNumeroBr(g.contra);
+    document.getElementById("orphan-aus").textContent = formatNumeroBr(g.aus);
+
+    panel.style.display = "block";
+  }
+  function closeGovernistaPanel(){
+    const panel = document.getElementById("orphan-panel");
+    if(panel) panel.style.display = "none";
+  }
+
+  function makeListItem(nome, meta){
+    const wrap = document.createElement("div");
+    wrap.className = "cand-mainrow";
+
+    const s1 = document.createElement("span");
+    s1.className = "cand-name";
+    s1.textContent = nome;
+
+    const s2 = document.createElement("span");
+    s2.className = "cand-meta";
+    s2.textContent = meta;
+
+    wrap.appendChild(s1);
+    wrap.appendChild(s2);
+    return wrap;
+  }
+
+  function renderPSBSelecionado(){
+    const ul = document.getElementById("lista-psb-selecionado");
+    if(!ul) return;
+    ul.innerHTML = "";
+
+    const extrasAtivos = NEGOCIACAO_EXTRAS.filter(x => x.ativo).slice().sort((a,b)=>(b.votos||0)-(a.votos||0));
+    extrasAtivos.forEach(ex => {
+      const li = document.createElement("li");
+      li.classList.add("tag-negociacao-extra");
+      const meta = `${formatNumeroBr(ex.votos)} votos (exp.) · ${ALVO_AGREM} · ${ex.fechado ? "FECHADO" : "ABERTO"}`;
+      li.appendChild(makeListItem(ex.nome, meta));
+
+      const badgeRow = document.createElement("div");
+      badgeRow.classList.add("badge-row");
+
+      const bKey = document.createElement("span");
+      bKey.className = "badge-wk";
+      bKey.textContent = ex.fechado ? "🔑 FECHADO" : "🔓 NEGOCIANDO";
+      badgeRow.appendChild(bKey);
+
+      const bConfirm = document.createElement("span");
+      bConfirm.className = "badge-confirm";
+      bConfirm.textContent = "REMOVER DO PSB";
+      bConfirm.onclick = (ev)=>{ ev.stopPropagation(); toggleExtra(ex); };
+      badgeRow.appendChild(bConfirm);
+
+      li.appendChild(badgeRow);
+      li.onclick = ()=>toggleExtra(ex);
+
+      ul.appendChild(li);
+    });
+
+    const selected = candidatos.filter(c => c.selected).slice().sort((a,b)=>(b.votos||0)-(a.votos||0));
+    selected.forEach(c => {
+      const li = document.createElement("li");
+      li.classList.add(c.status === "ELEITO" ? "status-eleito" : "status-nao-eleito");
+      const meta = `${formatNumeroBr(c.votos)} votos · veio de ${c.partidoOriginal} · ${c.status}`;
+      li.appendChild(makeListItem(c.nome, meta));
+
+      const badgeRow = document.createElement("div");
+      badgeRow.classList.add("badge-row");
+
+      const b = document.createElement("span");
+      b.className = "badge-confirm";
+      b.textContent = "REMOVER DO PSB";
+      b.onclick = (ev)=>{ ev.stopPropagation(); toggleSelectCandidato(c); };
+      badgeRow.appendChild(b);
+
+      li.appendChild(badgeRow);
+      li.onclick = ()=>toggleSelectCandidato(c);
+
+      ul.appendChild(li);
+    });
+
+    const vAtivos = VEREADORES.filter(v => v.ativo).slice().sort((a,b)=>(b.votos||0)-(a.votos||0));
+    vAtivos.forEach(v => {
+      const li = document.createElement("li");
+      li.classList.add("tag-vereador");
+      const meta = `${formatNumeroBr(v.votos)} votos (exp.) · ${v.municipio || "—"} · ${v.cargo || "VEREADOR"}`;
+      li.appendChild(makeListItem(v.nome, meta));
+
+      const badgeRow = document.createElement("div");
+      badgeRow.classList.add("badge-row");
+
+      const b = document.createElement("span");
+      b.className = "badge-confirm";
+      b.textContent = "REMOVER DO PSB";
+      b.onclick = (ev)=>{ ev.stopPropagation(); toggleVereador(v); };
+      badgeRow.appendChild(b);
+
+      li.appendChild(badgeRow);
+      li.onclick = ()=>toggleVereador(v);
+
+      ul.appendChild(li);
+    });
+  }
+
+  function renderDireita(){
+    const ulEleitosOut = document.getElementById("lista-outros-eleitos");
+    const ulNaoEleitosOut = document.getElementById("lista-outros-nao-eleitos");
+    const ulNaoEleitosPsb = document.getElementById("lista-psb-nao-eleitos-2022");
+    const ulGovernistas = document.getElementById("lista-governistas");
+    const ulNegociacao = document.getElementById("lista-negociacao");
+    const ulVereadores = document.getElementById("lista-vereadores");
+
+    [ulEleitosOut, ulNaoEleitosOut, ulNaoEleitosPsb, ulGovernistas, ulNegociacao, ulVereadores].forEach(ul => { if(ul) ul.innerHTML = ""; });
+
+    const ord = candidatos.slice().sort((a,b)=>(b.votos||0)-(a.votos||0));
+
+    ord.forEach(c => {
+      if (NEGOCIACAO_EXTRAS_NORM_SET.has(c.nome_norm)) return;
+      if (c.selected) return;
+
+      if (c.isGovernista){
+        if(!ulGovernistas) return;
+        const g = findGovernistaByNomeNorm(c.nome_norm);
+        const li = document.createElement("li");
+        li.classList.add("tag-governista");
+        li.classList.add(c.status === "ELEITO" ? "status-eleito" : "status-nao-eleito");
+        const meta = `${formatNumeroBr(c.votos)} votos · ${c.partidoOriginal} · ${c.status}`;
+        li.appendChild(makeListItem(c.nome, meta));
+
+        const badgeRow = document.createElement("div");
+        badgeRow.classList.add("badge-row");
+
+        const info = document.createElement("span");
+        info.className = "indio-badge";
+        info.textContent = "✅ info";
+        info.onclick = (ev)=>{ ev.stopPropagation(); if(g) openGovernistaPanel(g); };
+        badgeRow.appendChild(info);
+
+        const add = document.createElement("span");
+        add.className = "badge-confirm";
+        add.textContent = "➕ ADICIONAR AO PSB";
+        add.onclick = (ev)=>{ ev.stopPropagation(); toggleSelectCandidato(c); };
+        badgeRow.appendChild(add);
+
+        li.appendChild(badgeRow);
+        li.onclick = ()=>toggleSelectCandidato(c);
+
+        ulGovernistas.appendChild(li);
+        return;
+      }
+
+      if (c.isNegociacao){
+        if(!ulNegociacao) return;
+
+        const li = document.createElement("li");
+        li.classList.add("tag-negociacao");
+        li.classList.add(c.status === "ELEITO" ? "status-eleito" : "status-nao-eleito");
+        const meta = `${formatNumeroBr(c.votos)} votos · ${c.partidoOriginal} · ${c.status}`;
+        li.appendChild(makeListItem(c.nome, meta));
+
+        const badgeRow = document.createElement("div");
+        badgeRow.classList.add("badge-row");
+
+        const add = document.createElement("span");
+        add.className = "badge-confirm";
+        add.textContent = "➕ ADICIONAR AO PSB";
+        add.onclick = (ev)=>{ ev.stopPropagation(); toggleSelectCandidato(c); };
+        badgeRow.appendChild(add);
+
+        li.appendChild(badgeRow);
+        li.onclick = ()=>toggleSelectCandidato(c);
+
+        ulNegociacao.appendChild(li);
+        return;
+      }
+
+      // Não eleitos PSB 2022 (fica aqui, e NÃO conta até clicar)
+      if (c.isPsb2022 && c.status !== "ELEITO"){
+        if(!ulNaoEleitosPsb) return;
+
+        const li = document.createElement("li");
+        li.classList.add("status-nao-eleito");
+        const meta = `${formatNumeroBr(c.votos)} votos · PSB 2022 · ${c.status}`;
+        li.appendChild(makeListItem(c.nome, meta));
+
+        const badgeRow = document.createElement("div");
+        badgeRow.classList.add("badge-row");
+
+        const add = document.createElement("span");
+        add.className = "badge-confirm";
+        add.textContent = "➕ ADICIONAR AO PSB";
+        add.onclick = (ev)=>{ ev.stopPropagation(); toggleSelectCandidato(c); };
+        badgeRow.appendChild(add);
+
+        li.appendChild(badgeRow);
+        li.onclick = ()=>toggleSelectCandidato(c);
+
+        ulNaoEleitosPsb.appendChild(li);
+        return;
+      }
+
+      const isEleito = c.status === "ELEITO";
+      const ul = isEleito ? ulEleitosOut : ulNaoEleitosOut;
+      if(!ul) return;
+
+      const li = document.createElement("li");
+      li.classList.add(isEleito ? "status-eleito" : "status-nao-eleito");
+      const meta = `${formatNumeroBr(c.votos)} votos · ${c.partidoOriginal} · ${c.status}`;
+      li.appendChild(makeListItem(c.nome, meta));
+
+      const badgeRow = document.createElement("div");
+      badgeRow.classList.add("badge-row");
+
+      const add = document.createElement("span");
+      add.className = "badge-confirm";
+      add.textContent = "➕ ADICIONAR AO PSB";
+      add.onclick = (ev)=>{ ev.stopPropagation(); toggleSelectCandidato(c); };
+      badgeRow.appendChild(add);
+
+      li.appendChild(badgeRow);
+      li.onclick = ()=>toggleSelectCandidato(c);
+
+      ul.appendChild(li);
+    });
+
+    if (ulNegociacao){
+      NEGOCIACAO_EXTRAS
+        .filter(x => !x.fechado && !x.ativo)
+        .slice()
+        .sort((a,b)=>(b.votos||0)-(a.votos||0))
+        .forEach(ex => {
+          const li = document.createElement("li");
+          li.classList.add("tag-negociacao-extra");
+          const meta = `${formatNumeroBr(ex.votos)} votos (exp.) · ${ALVO_AGREM} · ABERTO`;
+          li.appendChild(makeListItem(ex.nome, meta));
+
+          const badgeRow = document.createElement("div");
+          badgeRow.classList.add("badge-row");
+
+          const b = document.createElement("span");
+          b.className = "badge-confirm";
+          b.textContent = "➕ CONFIRMAR (contar no PSB)";
+          b.onclick = (ev)=>{ ev.stopPropagation(); toggleExtra(ex); };
+          badgeRow.appendChild(b);
+
+          li.appendChild(badgeRow);
+          li.onclick = ()=>toggleExtra(ex);
+
+          ulNegociacao.appendChild(li);
+        });
+    }
+
+    if (ulVereadores && VEREADORES.length > 0){
+      VEREADORES
+        .filter(v => !v.ativo)
+        .slice()
+        .sort((a,b)=>(b.votos||0)-(a.votos||0))
+        .forEach(v => {
+          if (NEGOCIACAO_EXTRAS_NORM_SET.has(v.nome_norm)) return;
+
+          const li = document.createElement("li");
+          li.classList.add("tag-vereador");
+          const meta = `${formatNumeroBr(v.votos)} votos (exp.) · ${v.municipio || "—"} · ${v.cargo || "VEREADOR"}`;
+          li.appendChild(makeListItem(v.nome, meta));
+
+          const badgeRow = document.createElement("div");
+          badgeRow.classList.add("badge-row");
+
+          const add = document.createElement("span");
+          add.className = "badge-confirm";
+          add.textContent = "➕ ADICIONAR AO PSB";
+          add.onclick = (ev)=>{ ev.stopPropagation(); toggleVereador(v); };
+          badgeRow.appendChild(add);
+
+          li.appendChild(badgeRow);
+          li.onclick = ()=>toggleVereador(v);
+
+          ulVereadores.appendChild(li);
+        });
+    }
+  }
+
+  function renderAll(){
+    renderPSBSelecionado();
+    renderDireita();
+  }
+
+  function getVotosAtualPorAgrem() {
+    const votosAtual = {};
+    partidosLabels.forEach(function(label, idx) {
+      const base = votosBase[idx] || 0;
+      const adj  = ajustesAgrem[label] || 0;
+      let v = base + adj;
+      if (v < 0) v = 0;
+      votosAtual[label] = v;
+    });
+    return votosAtual;
+  }
+
+  function qeArt106(totalVotos, numCadeiras){
+    if(numCadeiras <= 0) return 0;
+    const x = totalVotos / numCadeiras;
+    const base = Math.floor(x);
+    const frac = x - base;
+    return (frac <= 0.5) ? base : (base + 1);
+  }
+
+  function distribuirCadeirasJS_3Rodadas(votosAtual, labels, numCadeiras, usarRegra80Rodada2=true){
+    const partidos = labels.slice();
+    const votos = partidos.map(p => Math.max(0, Number(votosAtual[p] || 0)));
+
+    const totalVotos = votos.reduce((a,b)=>a+b,0);
+    const QE = qeArt106(totalVotos, numCadeiras);
+
+    const cadeiras = votos.map(v => QE > 0 ? Math.floor(v / QE) : 0);
+    const qp = cadeiras.slice();
+
+    const sobrasR2 = new Array(partidos.length).fill(0);
+    const sobrasR3 = new Array(partidos.length).fill(0);
+
+    let totalC = cadeiras.reduce((a,b)=>a+b,0);
+
+    const elegR2 = votos.map(v => usarRegra80Rodada2 ? (v >= 0.8 * QE) : true);
+
+    let ultimaMediaR2 = null;
+    let ultimaMediaR3 = null;
+
+    function pickWinner(maskArr){
+      let bestIdx = -1;
+      let bestMedia = -1;
+      for(let i=0;i<partidos.length;i++){
+        if(!maskArr[i]) continue;
+        const media = votos[i] / (cadeiras[i] + 1);
+        if(media > bestMedia){
+          bestMedia = media;
+          bestIdx = i;
+        }
+      }
+      return {bestIdx, bestMedia};
+    }
+
+    // Rodada 2 (sobras)
+    while(totalC < numCadeiras){
+      const {bestIdx, bestMedia} = pickWinner(elegR2);
+      if(bestIdx === -1 || bestMedia < 0) break;
+      ultimaMediaR2 = bestMedia;
+      cadeiras[bestIdx] += 1;
+      sobrasR2[bestIdx] += 1;
+      totalC += 1;
+    }
+
+    // Rodada 3 (sobras das sobras) — aberta
+    while(totalC < numCadeiras){
+      const {bestIdx, bestMedia} = pickWinner(new Array(partidos.length).fill(true));
+      if(bestIdx === -1 || bestMedia < 0) break;
+      ultimaMediaR3 = bestMedia;
+      cadeiras[bestIdx] += 1;
+      sobrasR3[bestIdx] += 1;
+      totalC += 1;
+    }
+
+    const sobras = sobrasR2.map((v,i)=>v + sobrasR3[i]);
+    const ultimaMedia = (ultimaMediaR3 !== null) ? ultimaMediaR3 : (ultimaMediaR2 !== null ? ultimaMediaR2 : 0);
+
+    return { partidos, votos, qp, cadeiras, sobras, sobrasR2, sobrasR3, QE, ultimaMedia, ultimaMediaR2, ultimaMediaR3 };
+  }
+
+  // =========================================================
+  // ✅ NOVO (placar): helpers para "folga da última cadeira"
+  // =========================================================
+  function distribuirCadeirasJS_3Rodadas_QEOverride(votosAtual, labels, numCadeiras, QE, usarRegra80Rodada2=true){
+    const partidos = labels.slice();
+    const votos = partidos.map(p => Math.max(0, Number(votosAtual[p] || 0)));
+
+    const totalVotos = votos.reduce((a,b)=>a+b,0);
+    const QEuse = Number(QE || 0);
+
+    const cadeiras = votos.map(v => QEuse > 0 ? Math.floor(v / QEuse) : 0);
+    const qp = cadeiras.slice();
+
+    const sobrasR2 = new Array(partidos.length).fill(0);
+    const sobrasR3 = new Array(partidos.length).fill(0);
+
+    let totalC = cadeiras.reduce((a,b)=>a+b,0);
+    const elegR2 = votos.map(v => usarRegra80Rodada2 ? (v >= 0.8 * QEuse) : true);
+
+    let ultimaMediaR2 = null;
+    let ultimaMediaR3 = null;
+
+    function pickWinner(maskArr){
+      let bestIdx = -1;
+      let bestMedia = -1;
+      for(let i=0;i<partidos.length;i++){
+        if(!maskArr[i]) continue;
+        const media = votos[i] / (cadeiras[i] + 1);
+        if(media > bestMedia){
+          bestMedia = media;
+          bestIdx = i;
+        }
+      }
+      return {bestIdx, bestMedia};
+    }
+
+    while(totalC < numCadeiras){
+      const {bestIdx, bestMedia} = pickWinner(elegR2);
+      if(bestIdx === -1 || bestMedia < 0) break;
+      ultimaMediaR2 = bestMedia;
+      cadeiras[bestIdx] += 1;
+      sobrasR2[bestIdx] += 1;
+      totalC += 1;
+    }
+
+    while(totalC < numCadeiras){
+      const {bestIdx, bestMedia} = pickWinner(new Array(partidos.length).fill(true));
+      if(bestIdx === -1 || bestMedia < 0) break;
+      ultimaMediaR3 = bestMedia;
+      cadeiras[bestIdx] += 1;
+      sobrasR3[bestIdx] += 1;
+      totalC += 1;
+    }
+
+    const sobras = sobrasR2.map((v,i)=>v + sobrasR3[i]);
+    const ultimaMedia = (ultimaMediaR3 !== null) ? ultimaMediaR3 : (ultimaMediaR2 !== null ? ultimaMediaR2 : 0);
+
+    return { partidos, votos, qp, cadeiras, sobras, sobrasR2, sobrasR3, QE: QEuse, totalVotos, ultimaMedia, ultimaMediaR2, ultimaMediaR3 };
+  }
+
+  function folgaPerderUmaCadeira(votosMap, labels, numCadeiras, partido, seatsCurrent, QEuse, usarRegra80Rodada2=true){
+    const vCur = Math.round(Number(votosMap?.[partido] || 0));
+    if(seatsCurrent <= 0 || vCur <= 0 || !QEuse) return 0;
+
+    function seatsAt(v){
+      const m = Object.assign({}, votosMap);
+      m[partido] = v;
+      const d = distribuirCadeirasJS_3Rodadas_QEOverride(m, labels, numCadeiras, QEuse, usarRegra80Rodada2);
+      const idx = d.partidos.indexOf(partido);
+      return (idx >= 0) ? (d.cadeiras[idx] || 0) : 0;
+    }
+
+    const curSeatsCheck = seatsAt(vCur);
+    if(curSeatsCheck < seatsCurrent) return 0;
+
+    let lo = 0, hi = vCur;
+    while(lo < hi){
+      const mid = Math.floor((lo + hi) / 2);
+      if(seatsAt(mid) >= seatsCurrent) hi = mid;
+      else lo = mid + 1;
+    }
+    const vMin = lo;
+    return Math.max(0, vCur - vMin);
+  }
+
+  function calcularFaltamNovaCadeira(dist) {
+    const faltam = {};
+    const qMinAtual = dist.ultimaMedia || 0;
+    dist.partidos.forEach((p,i)=>{
+      const denom = dist.cadeiras[i] + 1;
+      const alvo = qMinAtual * denom;
+      const diff = alvo - dist.votos[i];
+      faltam[p] = diff > 0 ? Math.floor(diff) + 1 : 0;
+    });
+    return { faltam, qMinAtual };
+  }
+
+  const ctx = document.getElementById("chart-interativo").getContext("2d");
+  const votosInicialPorAgrem = getVotosAtualPorAgrem();
+  const distInicial = distribuirCadeirasJS_3Rodadas(votosInicialPorAgrem, partidosLabels, NUM_CADEIRAS, true);
+  const faltamInicial = calcularFaltamNovaCadeira(distInicial);
+
+  const chart = new Chart(ctx, {
+    type:"bar",
+    data:{
+      labels: distInicial.partidos.map((p,i)=> `${p} (${distInicial.cadeiras[i]})`),
+      datasets:[
+        {label:"Votos atuais", data: distInicial.votos.slice(), backgroundColor:"#4E79A7", borderColor:"#111827", borderWidth:1.2, borderRadius:4, maxBarThickness:60},
+        {label:"Votos necessários para tomar a última cadeira", data: distInicial.partidos.map(p => faltamInicial.faltam[p] || 0), backgroundColor:"#F28E2B", borderColor:"#111827", borderWidth:1.2, borderRadius:4, maxBarThickness:60},
+      ]
+    },
+    options:{responsive:true, scales:{x:{stacked:true}, y:{stacked:true, beginAtZero:true, title:{display:true,text:"Votos"}}}, plugins:{legend:{position:"top"}}}
+  });
+
+  function formatPctSigned(pct) {
+    if (!isFinite(pct)) return "—";
+    const sign = pct > 0 ? "+" : "";
+    return sign + pct.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%";
+  }
+  function deltaClass(pct) {
+    if (!isFinite(pct)) return "delta-flat";
+    if (pct > 0.0001) return "delta-up";
+    if (pct < -0.0001) return "delta-down";
+    return "delta-flat";
+  }
+
+  const moneyOverlayPlugin = {
+    id: "moneyOverlayPlugin",
+    afterDatasetsDraw(chart) {
+      const { ctx, chartArea } = chart;
+      const meta = chart.getDatasetMeta(0);
+      if (!meta?.data || meta.data.length < 2) return;
+
+      const values = chart.data.datasets[0].data || [];
+      const b0 = meta.data[0], b1 = meta.data[1];
+      if (!b0 || !b1) return;
+
+      const v0 = Number(values[0]) || 0;
+      const v1 = Number(values[1]) || 0;
+
+      const clampY = (y) => Math.max(y, chartArea.top + 14);
+
+      const x0 = b0.x, y0 = clampY(b0.y - 6);
+      const x1 = b1.x, y1 = clampY(b1.y - 6);
+
+      ctx.save();
+      ctx.font = "bold 12px Arial";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.fillStyle = "#e5e7eb";
+      ctx.fillText(formatMoedaBr(v0), x0, y0 - 6);
+      ctx.fillText(formatMoedaBr(v1), x1, y1 - 6);
+
+      ctx.strokeStyle = "#ef4444";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+
+      const angle = Math.atan2((y1 - y0), (x1 - x0));
+      const headLen = 10;
+
+      ctx.fillStyle = "#ef4444";
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x1 - headLen * Math.cos(angle - Math.PI / 6), y1 - headLen * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(x1 - headLen * Math.cos(angle + Math.PI / 6), y1 - headLen * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+
+      const diff = v1 - v0;
+      const sign = diff >= 0 ? "+" : "-";
+      const deltaText = `${sign}${formatMoedaBr(Math.abs(diff))}`;
+
+      const mx = (x0 + x1) / 2;
+      const my = (y0 + y1) / 2 - 10;
+
+      ctx.font = "bold 12px Arial";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.fillStyle = "#ef4444";
+      ctx.fillText(deltaText, mx, clampY(my));
+
+      ctx.restore();
+    }
+  };
+
+  const dinheiroReal = calcularDinheiro(votosFechados);
+
+  const ctxMoney = document.getElementById("chart-dinheiro").getContext("2d");
+  const moneyChart = new Chart(ctxMoney, {
+    type:"bar",
+    data:{
+      labels:["Real (fechados)","Expectativa (simulado)"],
+      datasets:[{
+        label:"Recursos estimados (R$)",
+        data:[dinheiroReal, dinheiroReal],
+        backgroundColor:["#22c55e","#f97316"],
+        borderColor:"#111827",
+        borderWidth:1.2,
+        borderRadius:4,
+        maxBarThickness:65
+      }]
+    },
+    options:{
+      responsive:true,
+      layout:{ padding:{ top:42, right:10, left:10, bottom:0 } },
+      plugins:{ legend:{display:false}, tooltip:{enabled:true} },
+      scales:{
+        y:{
+          beginAtZero:true,
+          ticks:{ callback:(v)=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL",maximumFractionDigits:0}) }
+        }
+      }
+    },
+    plugins:[moneyOverlayPlugin]
+  });
+
+  function indexCadeirasMap(dist){ const m={}; dist.partidos.forEach((p,i)=>m[p]=dist.cadeiras[i]||0); return m; }
+
+  function contarCandidatos_REAL(){ return countFechados(); }
+  function contarCandidatos_EXP(){
+    const extrasAtivos = NEGOCIACAO_EXTRAS.filter(x=>x.ativo).length;
+    const sel = candidatos.filter(c=>c.selected).length;
+    const vAt = VEREADORES.filter(v=>v.ativo).length;
+    return extrasAtivos + sel + vAt;
+  }
+
+  const baselineVotosPorAgrem = (()=>{ const m={}; partidosLabels.forEach((p,i)=>m[p]=votosBase[i]||0); return m; })();
+  const baselineDist = distribuirCadeirasJS_3Rodadas(baselineVotosPorAgrem, partidosLabels, NUM_CADEIRAS, true);
+  const baselineCadeiras = indexCadeirasMap(baselineDist);
+  const baselineMoneyPSB = dinheiroReal;
+
+  // =========================================================
+  // ✅ ALTERADO: placar com 3 infos extras
+  // (Votos | Acima do QE | Folga da última cadeira)
+  // =========================================================
+  function renderPlacar(distAtual, votosAtualPorAgrem, faltamInfo) {
+    const placarContainer = document.getElementById("placar-container");
+    if (!placarContainer) return;
+
+    const p = ALVO_AGREM;
+
+    const atualCadeiras = indexCadeirasMap(distAtual);
+    const expSeats  = atualCadeiras[p] || 0;
+    const realSeats = baselineCadeiras[p] || 0;
+
+    const expVotos  = Math.round(Number(votosAtualPorAgrem[p] || 0));
+    const realVotos = Math.round(Number(baselineVotosPorAgrem[p] || 0));
+
+    const expMoney = calcularDinheiro(expVotos);
+    const realMoney = baselineMoneyPSB;
+
+    const realCand = contarCandidatos_REAL();
+    const expCand  = contarCandidatos_EXP();
+
+    const deltaSeatsPct = realSeats > 0 ? ((expSeats - realSeats) / realSeats) * 100 : (expSeats > 0 ? 100 : 0);
+    const deltaMoneyPct = realMoney > 0 ? ((expMoney - realMoney) / realMoney) * 100 : (expMoney > 0 ? 100 : 0);
+
+    const seatsCls = deltaClass(deltaSeatsPct);
+    const moneyCls = deltaClass(deltaMoneyPct);
+
+    const deltaCand = expCand - realCand;
+    const candCls = (deltaCand > 0) ? "delta-up" : (deltaCand < 0 ? "delta-down" : "delta-flat");
+    const deltaCandTxt = (deltaCand > 0 ? "+" : "") + String(deltaCand);
+
+    const faltamPSB = (faltamInfo?.faltam?.[p] ?? 0);
+
+    // ✅ NOVO: acima do QE (por cenário)
+    const expQE  = Math.round(Number(distAtual?.QE || 0));
+    const realQE = Math.round(Number(baselineDist?.QE || 0));
+
+    const expAcimaQE  = Math.max(0, expVotos - expQE);
+    const realAcimaQE = Math.max(0, realVotos - realQE);
+
+    // ✅ NOVO: folga da última cadeira (quanto pode perder antes de cair 1 cadeira)
+    const expFolgaUlt  = folgaPerderUmaCadeira(votosAtualPorAgrem, partidosLabels, NUM_CADEIRAS, p, expSeats, expQE, true);
+    const realFolgaUlt = folgaPerderUmaCadeira(baselineVotosPorAgrem, partidosLabels, NUM_CADEIRAS, p, realSeats, realQE, true);
+
+    let html = '';
+    html += '<table class="placar-table">';
+    html += '<thead><tr><th>PSB</th><th>Real</th><th>Exp.</th></tr></thead>';
+    html += '<tbody>';
+
+    html += '<tr class="placar-focus"><td><span class="placar-mini">Cadeiras</span></td><td>' + String(realSeats) + '</td>';
+    html += '<td><strong>' + String(expSeats) + '</strong> <span class="' + seatsCls + '">(' + formatPctSigned(deltaSeatsPct) + ')</span></td></tr>';
+
+    html += '<tr class="placar-focus"><td><span class="placar-mini">R$</span></td><td>' + formatMoedaBr(realMoney) + '</td>';
+    html += '<td><strong>' + formatMoedaBr(expMoney) + '</strong> <span class="' + moneyCls + '">(' + formatPctSigned(deltaMoneyPct) + ')</span></td></tr>';
+
+    html += '<tr class="placar-focus"><td><span class="placar-mini">Candidatos</span></td><td>' + String(realCand) + '</td>';
+    html += '<td><strong>' + String(expCand) + '</strong> <span class="' + candCls + '">(' + deltaCandTxt + ')</span></td></tr>';
+
+    // ✅ NOVO: votos no cenário
+    html += '<tr><td><span class="placar-mini">Votos</span></td><td>' + formatNumeroBr(realVotos) + '</td>';
+    html += '<td><strong>' + formatNumeroBr(expVotos) + '</strong></td></tr>';
+
+    // ✅ NOVO: acima do QE
+    html += '<tr><td><span class="placar-mini">Acima do QE</span></td><td>' + formatNumeroBr(realAcimaQE) + '</td>';
+    html += '<td><strong>' + formatNumeroBr(expAcimaQE) + '</strong></td></tr>';
+
+    // ✅ NOVO: folga da última cadeira
+    html += '<tr><td><span class="placar-mini">Folga da última cadeira</span></td><td>' + formatNumeroBr(realFolgaUlt) + '</td>';
+    html += '<td><strong>' + formatNumeroBr(expFolgaUlt) + '</strong></td></tr>';
+
+    html += '<tr><td><span class="placar-mini">Faltam p/ próxima cadeira</span></td><td style="color:#9ca3af;">—</td>';
+    html += '<td><strong>' + formatNumeroBr(faltamPSB) + '</strong></td></tr>';
+
+    html += '</tbody></table>';
+    placarContainer.innerHTML = html;
+  }
+
+  function updateAll() {
+    const votosAtualPorAgrem = getVotosAtualPorAgrem();
+    const dist = distribuirCadeirasJS_3Rodadas(votosAtualPorAgrem, partidosLabels, NUM_CADEIRAS, true);
+    const faltamInfo = calcularFaltamNovaCadeira(dist);
+
+    chart.data.labels = dist.partidos.map((p,i)=> `${p} (${dist.cadeiras[i]})`);
+    chart.data.datasets[0].data = dist.votos.slice();
+    chart.data.datasets[1].data = dist.partidos.map(p => faltamInfo.faltam[p] || 0);
+    chart.update();
+
+    const votosAtualAlvo = votosAtualPorAgrem[ALVO_AGREM] || 0;
+    moneyChart.data.datasets[0].data[0] = dinheiroReal;
+    moneyChart.data.datasets[0].data[1] = calcularDinheiro(votosAtualAlvo);
+    moneyChart.update();
+
+    renderPlacar(dist, votosAtualPorAgrem, faltamInfo);
+  }
+
+  function openAddModal(){
+    const ov = document.getElementById("modal-add-overlay");
+    if(!ov) return;
+    document.getElementById("inp-nome").value = "";
+    document.getElementById("inp-votos").value = "";
+    ov.style.display = "flex";
+  }
+  function closeAddModal(){
+    const ov = document.getElementById("modal-add-overlay");
+    if(!ov) return;
+    ov.style.display = "none";
+  }
+  function addNovoCandidato(){
+    const nome = (document.getElementById("inp-nome").value || "").trim();
+    const votos = parseNumeroBrToFloat(document.getElementById("inp-votos").value || 0);
+
+    if(!nome || votos <= 0){
+      alert("Preencha nome e expectativa de votos (> 0).");
+      return;
+    }
+
+    const nome_norm = normalizeNome(nome);
+
+    if (NEGOCIACAO_EXTRAS_NORM_SET.has(nome_norm)){
+      alert("Esse nome já existe na lista de negociação extras.");
+      return;
+    }
+
+    const ex = {
+      tipo:"EXTRA",
+      nome,
+      nome_norm,
+      votos,
+      fechado:false,
+      ativo:true
+    };
+    NEGOCIACAO_EXTRAS.push(ex);
+    NEGOCIACAO_EXTRAS_NORM_SET.add(nome_norm);
+
+    aplicaAjuste(null, ALVO_AGREM, votos);
+
+    closeAddModal();
+    renderAll();
+    updateAll();
+    saveState();
+  }
+
+  function buildXlsx(){
+    const psbRows = [];
+
+    NEGOCIACAO_EXTRAS.filter(x=>x.ativo).forEach(x=>{
+      psbRows.push({ Nome: x.nome, Expectativa_Votos: Math.round(x.votos||0), Tipo: (x.fechado ? "FECHADO" : "EXTRA") });
+    });
+
+    const sel = candidatos.filter(c=>c.selected);
+    sel.forEach(c=>{
+      psbRows.push({ Nome: c.nome, Expectativa_Votos: Math.round(c.votos||0), Tipo: "CAND_2022" });
+    });
+
+    VEREADORES.filter(v=>v.ativo).forEach(v=>{
+      psbRows.push({ Nome: v.nome, Expectativa_Votos: Math.round(v.votos||0), Tipo: "VEREADOR" });
+    });
+
+    const votosAtualPorAgrem = getVotosAtualPorAgrem();
+    const dist = distribuirCadeirasJS(votosAtualPorAgrem, partidosLabels, NUM_CADEIRAS);
+    const faltamInfo = calcularFaltamNovaCadeira(dist);
+    const cadeirasMap = indexCadeirasMap(dist);
+
+    const expVotosPSB = Math.round(votosAtualPorAgrem[ALVO_AGREM] || 0);
+    const realVotosPSB = Math.round(votosFechados || 0);
+
+    const resumo = [
+      { Indicador: "UF", Real: UF_ALVO_JS, Expectativa: UF_ALVO_JS },
+      { Indicador: "Estado", Real: NOME_ESTADO, Expectativa: NOME_ESTADO },
+      { Indicador: "Cadeiras (UF)", Real: NUM_CADEIRAS, Expectativa: NUM_CADEIRAS },
+      { Indicador: "QE (estimado no cenário)", Real: dist.QE || 0, Expectativa: dist.QE || 0 },
+      { Indicador: "Votos PSB", Real: realVotosPSB, Expectativa: expVotosPSB },
+      { Indicador: "Recursos PSB (R$)", Real: Math.round(calcularDinheiro(realVotosPSB)), Expectativa: Math.round(calcularDinheiro(expVotosPSB)) },
+      { Indicador: "Cadeiras PSB", Real: (baselineCadeiras[ALVO_AGREM]||0), Expectativa: (cadeirasMap[ALVO_AGREM]||0) },
+      { Indicador: "Faltam p/ próxima cadeira (votos)", Real: "", Expectativa: Math.round(faltamInfo.faltam[ALVO_AGREM]||0) },
+    ];
+
+    const direita = [];
+    function pushCat(cat, nome, votos, partido, status){
+      direita.push({
+        Categoria: cat,
+        Nome: nome,
+        Votos: Math.round(parseNumeroBrToFloat(votos||0)),
+        Partido: partido || "",
+        Status: status || ""
+      });
+    }
+
+    candidatos.forEach(c=>{
+      if (c.selected) return;
+      if (NEGOCIACAO_EXTRAS_NORM_SET.has(c.nome_norm)) return;
+
+      if (c.isGovernista){
+        pushCat("GOVERNISTAS", c.nome, c.votos, c.partidoOriginal, c.status);
+        return;
+      }
+      if (c.isNegociacao){
+        pushCat("EM_NEGOCIACAO", c.nome, c.votos, c.partidoOriginal, c.status);
+        return;
+      }
+      if (c.isPsb2022 && c.status !== "ELEITO"){
+        pushCat("NAO_ELEITOS_PSB_2022", c.nome, c.votos, c.partidoOriginal, c.status);
+        return;
+      }
+      if (c.status === "ELEITO") pushCat("ELEITOS_OUTROS", c.nome, c.votos, c.partidoOriginal, c.status);
+      else pushCat("NAO_ELEITOS_OUTROS", c.nome, c.votos, c.partidoOriginal, c.status);
+    });
+
+    NEGOCIACAO_EXTRAS.filter(x=>!x.fechado && !x.ativo).forEach(x=>{
+      pushCat("EM_NEGOCIACAO_EXTRA", x.nome, x.votos, ALVO_AGREM, "ABERTO");
+    });
+
+    VEREADORES.filter(v=>!v.ativo).forEach(v=>{
+      if (NEGOCIACAO_EXTRAS_NORM_SET.has(v.nome_norm)) return;
+      pushCat("VEREADORES", v.nome, v.votos, (v.partidoAtual||ALVO_AGREM), (v.situacao||""));
+    });
+
+    const wb = XLSX.utils.book_new();
+    const ws1 = XLSX.utils.json_to_sheet(psbRows.length ? psbRows : [{Nome:"",Expectativa_Votos:"",Tipo:""}]);
+    XLSX.utils.book_append_sheet(wb, ws1, "PSB_SELECIONADO");
+    const ws2 = XLSX.utils.json_to_sheet(resumo);
+    XLSX.utils.book_append_sheet(wb, ws2, "RESUMO");
+    const ws3 = XLSX.utils.json_to_sheet(direita.length ? direita : [{Categoria:"",Nome:"",Votos:"",Partido:"",Status:""}]);
+    XLSX.utils.book_append_sheet(wb, ws3, "LISTAS_DIREITA");
+    return wb;
+  }
+
+  function downloadResultado(){
+    try{
+      const wb = buildXlsx();
+      const wbout = XLSX.write(wb, {bookType:"xlsx", type:"array"});
+      const blob = new Blob([wbout], {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `resultado_${UF_ALVO_JS}_PSB.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url), 1000);
+    } catch(e){
+      console.error(e);
+      alert("Falha ao gerar XLSX. Veja o console para detalhes.");
+    }
+  }
+
+  function distribuirCadeirasJS(votosAtual, labels, numCadeiras) {
+    const partidos = labels.slice();
+    const votos = partidos.map(p => Math.max(0, votosAtual[p] || 0));
+
+    const totalVotos = votos.reduce((a,b)=>a+b,0);
+    const QE = numCadeiras > 0 ? Math.floor(totalVotos / numCadeiras) : 0;
+
+    const cadeiras = votos.map(v => QE > 0 ? Math.floor(v / QE) : 0);
+    const qp = cadeiras.slice();
+    const sobras = new Array(partidos.length).fill(0);
+
+    let totalC = cadeiras.reduce((a,b)=>a+b,0);
+    let ultimaMedia = null;
+
+    if (totalVotos === 0 || partidos.length === 0) {
+      return { partidos, votos, qp, cadeiras, sobras, QE, ultimaMedia: 0 };
+    }
+
+    while (totalC < numCadeiras) {
+      let bestIdx = -1;
+      let bestMedia = -1;
+      for (let i=0;i<partidos.length;i++){
+        const media = votos[i] / (cadeiras[i] + 1);
+        if (media > bestMedia){ bestMedia = media; bestIdx = i; }
+      }
+      if (bestIdx === -1) break;
+      ultimaMedia = bestMedia;
+      cadeiras[bestIdx] += 1;
+      sobras[bestIdx] += 1;
+      totalC += 1;
+    }
+
+    return { partidos, votos, qp, cadeiras, sobras, QE, ultimaMedia };
+  }
+
+  document.addEventListener("DOMContentLoaded", function(){
+    const orphanBtn = document.getElementById("orphan-clear");
+    if(orphanBtn) orphanBtn.onclick = (ev)=>{ev.stopPropagation(); closeGovernistaPanel();};
+
+    const btnAdd    = document.getElementById("btn-add");
+    const btnDl     = document.getElementById("btn-download");
+    const btnClear  = document.getElementById("btn-clear-memory");
+    const btnClose  = document.getElementById("btn-close-add");
+    const btnCancel = document.getElementById("btn-cancel-add");
+    const btnOk     = document.getElementById("btn-confirm-add");
+    const overlay   = document.getElementById("modal-add-overlay");
+
+    if(btnAdd) btnAdd.onclick = ()=>openAddModal();
+    if(btnDl)  btnDl.onclick  = ()=>downloadResultado();
+
+    if(btnClear){
+      btnClear.onclick = () => {
+        const ok = confirm("Isso vai apagar a memória salva deste simulador neste PC e voltar ao estado inicial. Continuar?");
+        if(!ok) return;
+
+        clearState();
+        resetToBaseState();
+        saveState();
+      };
+    }
+
+    if(btnClose)  btnClose.onclick  = (ev)=>{ev.stopPropagation(); closeAddModal();};
+    if(btnCancel) btnCancel.onclick = (ev)=>{ev.stopPropagation(); closeAddModal();};
+    if(btnOk)     btnOk.onclick     = (ev)=>{ev.stopPropagation(); addNovoCandidato();};
+
+    if(overlay) overlay.onclick = (ev)=>{ if(ev.target===overlay) closeAddModal(); };
+
+    loadState();
+
+    if (!localStorage.getItem(STORAGE_KEY)){
+      NEGOCIACAO_EXTRAS.forEach(ex => {
+        if (ex.ativo && !ex.fechado) aplicaAjuste(null, ALVO_AGREM, ex.votos);
+      });
+    }
+
+    renderAll();
+    updateAll();
+    saveState();
+  });
+
+</script>
+
+</body>
+</html>
